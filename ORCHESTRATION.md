@@ -28,6 +28,7 @@ Contract: `SPEC.md`. Orchestrator: this session. Implementers + reviewer: subage
   - Site-internal URLs relative; MapLibre 4.7.1 (unpkg), Google Fonts, OpenFreeMap stay external.
   - desktop places panel always open; sheet open/close at 360/390; 44px targets incl. MapLibre controls; filled buttons `#b8432c` for contrast; overlay added on `style.load` + paper fallback if style fails.
 - **Explainer (T10)**: README story one idea at a time + hand-built SVG panels + interactive explainer page (anatomy skill), source files committed. No Excalidraw MCP. Drafted once validation numbers exist.
+- **T04 additions**: matcher has its own workspace-reusing A* inside `core/matcher` (no `core/graph` changes); rows with `straight_m <= 0` dropped (`dropped.straight_zero`); emitted rows carry `implied_kph`; **T05 filters `implied_kph > 90` out of fitting and out of validation chains** (GPS teleports, only ~231 pairs); `fixes.jsonl.gz` added so T05 can build chains; `sample.geojson` = 3 vehicles, one LineString each.
 
 ## Tickets
 
@@ -36,8 +37,8 @@ Contract: `SPEC.md`. Orchestrator: this session. Implementers + reviewer: subage
 | T01 | T01 | skeleton: go.mod, .gitignore, initial commit on main, branch `orchestrate/v2` | — | `go build ./...` exit 0; `git ls-files` clean of pkl/graphml/raw | done | — |
 | T02 | T02 | Go ingest `cmd/ingest` + `core/ingest` + tests, `-raw`/`-out` flags | T01 | **PASS 2026-12-18**: 7 files, 298,588 unique, 981 vehicles, skipped 12-14=84, 12-16=13495; 298,588 lines parse; frozen copy runs byte-identical (pings SHA 44DC065E…, report 1C5E524D…); 3.4 s | validated | ses_d7616577bffenAzP6LheQsdNbJ |
 | T03 | T03+T04 | `cmd/buildgraph` → graph.bin + report; `core/graph` (Dijkstra/A*/k-shortest/nearest); `cmd/routecheck` | T01 | **PASS 2026-12-18**: 313,458 nodes / 771,623 edges; 33 raw / 15 normalized classes sums OK; 0 bad length/NaN; graph.bin 21,327,211 B (≤30 MB), SHA identical on rebuild; routecheck 100/100, `PASS`, 0 length diff, MG→Whitefield 17,442.44 m (Dijkstra=A*), k-shortest 3 nondecreasing, known unreachable clean; 16.4 s / 4.1 s | validated | ses_d76165778ffe1JxankeL9imU2B |
-| T04 | T05 | HMM mapmatching (Newson–Krumm) → transitions.jsonl.gz, report, sample.geojson | T02,T03 | match_rate ≥90%, median snap ≤20 m, route/straight median ≤1.35 p90 ≤2.5, usable transitions ≥100k, zero dt≤0, deterministic, sample.geojson 3 vehicles | negotiating | — |
-| T05 | T06+T07+T08 | Hunter et al. EM fit + held-out validation + car check | T04 | 20 monotonic EM iters, finite params, sanity speeds; 0 vehicle overlap, ≥500 chains, MAPE ≤25%, MAE ≤3.5 min, \|bias\| ≤10%, baseline ≥10% worse; car LOOCV MAPE ≤25%, worst ≤20 min, beats old ≥3/5 | planned | — |
+| T04 | T05 | HMM mapmatching (Newson–Krumm) → transitions.jsonl.gz, fixes.jsonl.gz, report, sample.geojson | T02,T03 | **PASS 2026-12-18**: match_rate 0.9813 (293,017/298,588), median snap 4.51 m, p90 28.0 m, route/straight median 1.0026 p90 1.165, transitions 140,350, dt≤0 = 0, deterministic hashes, fixes == matched, sample.geojson 3 vehicles, 8.3 s | validated | ses_d760dab88ffe7u4bPO1jq390Dz |
+| T05 | T06+T07+T08 | Hunter et al. EM fit + held-out validation + car check (`core/model`, `cmd/estimate`, `cmd/validate`, `cmd/carcheck`) | T04 | 20 monotonic EM iters, finite params, sanity speeds; 0 vehicle overlap, ≥500 chains, MAPE ≤25%, MAE ≤3.5 min, \|bias\| ≤10%, baseline ≥10% worse; car LOOCV MAPE ≤25%, worst ≤20 min, beats old ≥3/5 | negotiating | ses_d76053957ffe5mKLtcb53pt4zr |
 | T06a | T09+T10 | Go `core/query` + `cmd/wasm` + `cmd/buildsite` + `cmd/parity` + `cmd/serve` + deploy script | T05 | `go run ./cmd/buildsite` → `site built: docs/`; graph.bin.gz ≤12 MB; core.wasm ≤3 MB; parity.json 3 scenarios | planned | — |
 | T06b | T09+T11+T12 | `web/` responsive UI split into index/app.css/app.js/worker.js | contract fixed | node --check; no h-scroll at 360/390/768/1440; error card + retry; blocked-tiles note; share URL restores; 44px targets | implementing | ses_d7613d73affeNNcxZNmf5Cf1VW |
 | T07 | T10 | native/browser parity verification | T06a,T06b | 3 scenarios: edges within 1%, worst time ±0.1 min, venues ±1, no console errors | planned | — |
@@ -68,5 +69,7 @@ Contract: `SPEC.md`. Orchestrator: this session. Implementers + reviewer: subage
 - T06b: negotiated (12 points) → implementing.
 - GitHub: `gh` logged in (vanshv), private repo created, branches pushed. Pages API 422 → Free plan → fallback recorded.
 - T03: validated PASS → committed on `orchestrate/v2`. `core/graph` API in `core/graph/README.md` (Load/LoadBytes, CSR, Dijkstra/AStar/KShortestPaths, EdgeGeometry, NearestNode, built-in costs).
-- T04 negotiation dispatched (paper: Newson & Krumm; schema fixed: transitions.jsonl.gz + report.json + sample.geojson).
+- T04: negotiated (8 points: local A*, straight_zero drop, implied_kph, fixes.jsonl.gz, sample rule) → implemented → validated PASS → committed.
+- T05 negotiation dispatched (Hunter paper text in temp; model.json contract fixed).
+- T06b implementing web/ (index.html, app.css, worker.js appearing; app.js pending).
 - Human: away until ping; no more questions.
