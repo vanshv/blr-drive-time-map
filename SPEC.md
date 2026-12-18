@@ -121,13 +121,19 @@ go build ./...
 ```powershell
 go run ./cmd/ingest
 Get-Content data/ingest_report.json
+
+# frozen-copy idempotency (poller keeps appending to data/raw, so freeze a copy)
+Copy-Item data/raw "$env:TEMP\raw-frozen" -Recurse -Force
+go run ./cmd/ingest -raw "$env:TEMP\raw-frozen" -out "$env:TEMP\ingest-a"
+go run ./cmd/ingest -raw "$env:TEMP\raw-frozen" -out "$env:TEMP\ingest-b"
+(Get-FileHash "$env:TEMP\ingest-a\pings.jsonl.gz").Hash -eq (Get-FileHash "$env:TEMP\ingest-b\pings.jsonl.gz").Hash
 ```
 
 **Pass**
-- Report shows at least 5 input files and **≥ 260,000 unique pings**.
+- Report shows at least 7 input files and **≥ 260,000 unique pings**.
 - Report shows non-zero skipped bytes for `2026-12-14` and `2026-12-16` (the known corrupt files).
 - Output file exists, is non-empty, and every line parses as JSON with `vehicle_no`, `lat`, `lon`, `fetched_at`.
-- Running the command a second time produces the same unique count (idempotent).
+- The two frozen-copy runs produce byte-identical `pings.jsonl.gz` (hash comparison prints `True`). The live poller keeps writing to `data/raw`, so idempotency is defined on identical input bytes.
 
 ---
 
