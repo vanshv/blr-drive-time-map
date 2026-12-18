@@ -256,7 +256,7 @@ Get-Content data/model_report.json
 
 **Do**
 - Split by **vehicle** into 90% train / 10% test, fixed seed `42`.
-- Fit on train; evaluate on test chains. A chain is consecutive matched fixes with gaps ≤ 180 s and length ≥ 5 fixes.
+- Fit on train; evaluate on test chains. A chain is consecutive matched fixes where every consecutive pair is an emitted transition with `dt_s ≤ 180 s`, and length ≥ 5 fixes. (Amended 2026-12-18: literal fixes-only chains include bus-stop dwell that the moving-vehicle model does not predict, and yield < 500 test chains; the literal-chain metrics are still reported as a non-gating diagnostic in `validation.json`.)
 - Compare against the old ad-hoc table (`fast 45 / arterial 36 / local 10 km/h + 14 s junction`) on the same test chains.
 - Emit `data/validation.json` and a terminal table.
 

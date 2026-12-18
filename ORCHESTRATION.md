@@ -3,6 +3,50 @@
 Single source of truth while the human is away. Started 2026-12-18 evening.
 Contract: `SPEC.md`. Orchestrator: this session. Implementers + reviewer: subagents.
 
+---
+
+## HANDOFF — end of day 2026-12-18 (user stopping for the day)
+
+**Start here on resume.** Per-agent checkpoints (written by the agents themselves, untracked local files): `.handoff/T05.md`, `.handoff/T06a.md`. Sections below this one hold every decision, amended contract and validation evidence for finished tickets.
+
+### Committed on `orchestrate/v2` (pushed to private `origin`)
+- `6b13428` **T02 ingest PASS** — 7 raw files, 298,588 unique pings, 981 vehicles; skipped bytes 84 (12-14) / 13,495 (12-16); frozen-copy reruns byte-identical; 3.4 s.
+- `31801e6` **T03 graph+routing PASS** — 313,458 nodes / 771,623 edges; 33 raw / 15 normalized classes; `data/graph.bin` 21,327,211 B; routecheck `100/100 routes found` + `PASS`; MG Road → Whitefield 17,442.44 m (Dijkstra = A*); 16.4 s / 4.1 s.
+- `a5f8505` **T04 map matching PASS** — match rate 98.13% (293,017/298,588); median snap 4.51 m, p90 28.0 m; route/straight median 1.0026, p90 1.165; 140,350 transitions; `dt <= 0` = 0; fixes == matched; deterministic; 8.3 s.
+- `fc4d9b9` **T06b UI PASS** — 134/134 harness checks; no h-scroll at 360/390/768/1440; 44×44 targets; error card + Retry; blocked tiles/style fallback keep roads+venues+note; Share restores `p/min/cat/q`; screenshots in `C:\Users\vansh\AppData\Local\Temp\opencode\ui-review\`.
+- `main` = `217c34e` (skeleton import). PR `orchestrate/v2 → main` is NOT opened yet.
+
+### In flight at shutdown (uncommitted work on disk; agents were still running)
+- **T05** — session `ses_d76053957ffe5mKLtcb53pt4zr` (resumed on `deepseek/deepseek-flash#max`). Code on disk: `core/model/*.go`, `cmd/estimate`, `cmd/validate` (incl. `-matched/-graph/-pings` fresh-clone release fallback), `cmd/carcheck`; `go build ./...`, `go vet ./...`, `go test ./core/model` pass. Outputs seen on disk at handoff time: `data/model.json` (181,835 B), `data/model_report.json` (274,868 B), `data/car_check.json` (6,251 B). `data/validation.json` had NOT appeared yet. Not validated, not committed.
+- **T06a** — session `ses_d75dab1ecffe433fFZMP5pFmrh` (resumed on `deepseek/deepseek-flash#max`). Code on disk: `core/query`, `core/venues`, `cmd/wasm`, `cmd/buildsite`, `cmd/parity`, `cmd/serve`, `scripts/wasm-smoke.cjs`, `scripts/deploy-site.ps1`; generated `docs/` (core.wasm 2,919,286 B, data/graph.bin.gz 9,599,718 B, data/model.json 112,654 B, data/venues.json 483,799 B, data/parity.json 854 B, `.nojekyll`) and `data/parity.json` (854 B). Not validated, not committed.
+- `SPEC.md` T07 amendment (transition-linked chains) + `ORCHESTRATION.md` edits: commit + push with this handoff.
+- **Quota note**: the free subagent model (`opencode/deepseek-v4.1-flash-free#max`) hit its usage limit mid-run; both sessions were resumed on `deepseek/deepseek-flash#max` (same model as orchestrator) with full context. No committed work affected.
+
+### Next steps on resume, in order
+1. Read `.handoff/T05.md` and `.handoff/T06a.md`; `git status`; check whether the two sessions finished (their background-result messages) or resume them with the session IDs above.
+2. **T05 validation**: read `.handoff/T05.md` for outputs or run `go run ./cmd/estimate`, `go run ./cmd/validate`, `go run ./cmd/carcheck`; check gates: exactly 20 monotonic EM iters, finite params, sanity bands; 0 train/test vehicle overlap; ≥500 transition-linked test chains; MAPE ≤25%; MAE ≤3.5 min; |bias| ≤10%; baseline ≥10% relatively worse; literal-chain diagnostics reported non-gating; car LOOCV MAPE ≤25%, worst ≤20 min, beats old on ≥3/5. Prove determinism + fresh-clone fallback (`-matched <empty temp dir> -graph <temp graph.bin.gz> -pings <temp pings.jsonl.gz>`). Commit if pass; if a gate fails, report honestly and do not relax it.
+3. **T06a validation**: run `go run ./cmd/buildsite` (prints `site built: docs/`; graph.bin.gz ≤12 MB; core.wasm ≤3 MB), `go run ./cmd/parity` (`PARITY: NATIVE OK`, S1–S3 in `data/parity.json` matching `docs/data/parity.json`), `go run ./cmd/serve docs` + curl table (HTML 200, wasm `application/wasm`, `.gz` raw `application/gzip` no Content-Encoding, model JSON 200, no 404s), `node scripts/wasm-smoke.cjs` (`WASM SMOKE PASS`, blrInit ok nodes=313458 edges=771623), determinism SHAs across two builds. Commit if pass.
+4. **T07 real-browser parity**: build and serve the real site, drive headless Chrome via CDP (reference harness: `C:\Users\vansh\AppData\Local\Temp\opencode\t06b-site\run-tests.js`), run S1–S3 through the real worker/wasm, compare to `data/parity.json`: `meta.edges` within 1%, worst time (`meta.worst_min`) within 0.1 min, places ±1, no console errors; capture screenshots of real S1–S3 (desktop + 390 mobile); check T12 timings best-effort (map ≤5 s, graph ready ≤15 s, first query ≤3 s, repeat ≤1 s, second load from Cache Storage).
+5. **T08 deploy**: execute `scripts/deploy-site.ps1` (or equivalent `gh` steps) — public repo `vanshv/blr-drive-time-map-site`, contents of `docs/` at repo root, Pages from `main` `/`; verify `curl.exe -I` 200 for `/`, `/core.wasm`, `/data/graph.bin.gz`; record URL.
+6. **T09 docs/release**: README (what it does + public link, how it works: two papers + routing + wasm, data snapshot/provenance, commands, validation table, limitations, citations/DOIs), `docs/ACCEPTANCE.md` (exact T15 script), commit `data/release/graph.bin.gz` (from `data/graph.bin`) and `data/release/pings.jsonl.gz` (from `data/clean/pings.jsonl.gz`), remove old ad-hoc Python scripts once new validation beats them, verify fresh clone `go run ./cmd/validate` ≤10 min matches README numbers with no network. Note: `buildsite` preserves non-generated files in `docs/` (`ACCEPTANCE.md`, explainer).
+7. **T10 visual explainer**: README story panels one idea at a time + hand-built SVG panels + interactive explainer page (e.g. `docs/explainer.html`; preserved by buildsite); every number must match `data/validation.json` / `data/car_check.json`.
+8. **Review + PR**: one code-reviewer subagent (`deepseek/deepseek-flash#high`) reviews the whole stack; orchestrator patches findings; push `orchestrate/v2`; open PR `orchestrate/v2 → main` via `gh` with plain summary + validation evidence; check no CI failures.
+9. **Final handoff to user**: PR link, public URL, per-ticket status, defaults to overrule/questions.
+
+### Open items for the user at review (none blocking)
+- Private repo on GitHub Free cannot serve Pages → site published from a separate public repo `vanshv/blr-drive-time-map-site` (source stays private). Overrule if you prefer making the main repo public or skipping Pages.
+- Defaults taken: MIT license; all-day model on the site (hour buckets stay in `model.json` + report); desktop places panel always open; explainer as README SVG panels + interactive page (no `.excalidraw` source unless asked).
+- Subagent model switched from the free model to `deepseek/deepseek-flash#max` after the free quota hit.
+
+### Environment reminders
+- `gh` is not on PATH: `& 'C:\Program Files\GitHub CLI\gh.exe' ...` (logged in as `vanshv`); `origin` = `https://github.com/vanshv/blr-drive-time-map.git` (private).
+- Windows PowerShell; Go 1.26.12; Node 22.24.0; Python 3.13.7; repo `C:\Users\vansh\projects\blr-drive-time-map`.
+- `poller.py` keeps appending to `data/raw`; do not touch poller or `lc-tracker-server`. Old WSL server on 8812 is stale.
+- Gitignored generated inputs/outputs: `data/raw`, `data/clean`, `data/matched`, `data/graph.bin`, `data/model.json`, `data/model_report.json`, `data/validation.json`, `data/car_check.json`, `data/parity.json`, etc. `docs/` is meant to be committed; `data/release/*` must be committed (T14).
+- Temp artifacts: `C:\Users\vansh\AppData\Local\Temp\opencode\ui-review\` (T06b screenshots + report), `...\t06b-site\run-tests.js` (CDP harness), `...\hunter2009.txt` (Hunter paper text), `...\t02-frozen-final\` (T02 frozen check).
+
+---
+
 ## Decisions (defaults taken while human is away)
 
 - **Scope**: SPEC.md T01–T15 + T10 (visual explainer requested at kickoff).
@@ -11,7 +55,7 @@ Contract: `SPEC.md`. Orchestrator: this session. Implementers + reviewer: subage
   **Fallback (default, human did not choose):** source stays in the private repo; when `docs/` is ready, push the built site to a separate PUBLIC repo `vanshv/blr-drive-time-map-site` (site files at repo root, Pages from `main` `/`) and put that URL in the README. The site is public either way; source stays private.
 - **Data**: all 7 raw ping files (12-11 … 12-18), snapshot at ingest time. Poller keeps running untouched. Final snapshot: 298,588 unique pings, 981 vehicles; 12-14 skipped 84 bytes, 12-16 skipped 13,495.
 - **T02 check amendment**: idempotency proven on a frozen copy with `-raw`/`-out` (live poller appends to 12-18). SPEC T02 updated.
-- **Subagent model**: `opencode/deepseek-v4.1-flash-free#max` for implementers, `#high` for the reviewer (`general` agent).
+- **Subagent model**: originally `opencode/deepseek-v4.1-flash-free#max`; that free model hit its usage limit mid-T05/T06a on 2026-12-18, so both sessions were resumed on `deepseek/deepseek-flash#max` (same model as the orchestrator) and later tickets use it too; reviewer `deepseek/deepseek-flash#high`. No committed work was affected.
 - **Branches**: linear commits by orchestrator on `orchestrate/v2`; one PR `orchestrate/v2 → main` when ready. Subagents never run git.
 - **Review**: one code-reviewer subagent reviews the whole stack, one round. Implementers are told only: "a code reviewer will review your PR before merge."
 - **Car trips**: the 5 Google trips are the `TRIPS` list in `scripts/fit3.py`; external check only (T08).
@@ -41,7 +85,7 @@ Contract: `SPEC.md`. Orchestrator: this session. Implementers + reviewer: subage
 | T03 | T03+T04 | `cmd/buildgraph` → graph.bin + report; `core/graph` (Dijkstra/A*/k-shortest/nearest); `cmd/routecheck` | T01 | **PASS 2026-12-18**: 313,458 nodes / 771,623 edges; 33 raw / 15 normalized classes sums OK; 0 bad length/NaN; graph.bin 21,327,211 B (≤30 MB), SHA identical on rebuild; routecheck 100/100, `PASS`, 0 length diff, MG→Whitefield 17,442.44 m (Dijkstra=A*), k-shortest 3 nondecreasing, known unreachable clean; 16.4 s / 4.1 s | validated | ses_d76165778ffe1JxankeL9imU2B |
 | T04 | T05 | HMM mapmatching (Newson–Krumm) → transitions.jsonl.gz, fixes.jsonl.gz, report, sample.geojson | T02,T03 | **PASS 2026-12-18**: match_rate 0.9813 (293,017/298,588), median snap 4.51 m, p90 28.0 m, route/straight median 1.0026 p90 1.165, transitions 140,350, dt≤0 = 0, deterministic hashes, fixes == matched, sample.geojson 3 vehicles, 8.3 s | validated | ses_d760dab88ffe7u4bPO1jq390Dz |
 | T05 | T06+T07+T08 | Hunter et al. EM fit + held-out validation + car check (`core/model`, `cmd/estimate`, `cmd/validate`, `cmd/carcheck`) | T04 | 20 monotonic EM iters, finite params, sanity speeds; 0 vehicle overlap, ≥500 transition-linked chains, MAPE ≤25%, MAE ≤3.5 min, \|bias\| ≤10%, baseline ≥10% worse; literal-chain diagnostics reported non-gating; car LOOCV MAPE ≤25%, worst ≤20 min, beats old ≥3/5 | implementing | ses_d76053957ffe5mKLtcb53pt4zr |
-| T06a | T09+T10 | Go `core/query` + `cmd/wasm` + `cmd/buildsite` + `cmd/parity` + `cmd/serve` + deploy script | T05 | `go run ./cmd/buildsite` → `site built: docs/`; graph.bin.gz ≤12 MB; core.wasm ≤3 MB; parity.json 3 scenarios | planned | — |
+| T06a | T09+T10 | Go `core/query` + `core/venues` + `cmd/wasm` + `cmd/buildsite` + `cmd/parity` + `cmd/serve` + `scripts/deploy-site.ps1` | T05 | `go run ./cmd/buildsite` → `site built: docs/`; graph.bin.gz ≤12 MB; core.wasm ≤3 MB; parity.json 3 scenarios; wasm smoke via Node; serve MIME/raw-gz checks; deterministic build; docs/ non-generated files preserved | implementing | ses_d75dab1ecffe433fFZMP5pFmrh |
 | T06b | T09+T11+T12 | `web/` responsive UI split into index/app.css/app.js/worker.js | contract fixed | **PASS 2026-12-18**: 134/134 harness checks; `node --check` both; no h-scroll at 360/390/768/1440; min button 44×44 (25 buttons); error card + Retry (worker fatal and query fail); blocked tiles/style fallback keep roads+venues+note; Share restores p/min/cat/q, drops debug; screenshots in temp `ui-review/`; real wasm path deferred to T07 | validated | ses_d7613d73affeNNcxZNmf5Cf1VW |
 | T07 | T10 | native/browser parity verification | T06a,T06b | 3 scenarios: edges within 1%, worst time ±0.1 min, venues ±1, no console errors | planned | — |
 | T08 | T13 | push site to public `blr-drive-time-map-site`, enable Pages, PR | T07 | public URL loads in phone incognito; query + share; curl 200 page/wasm/graph | blocked on T07 | — |
@@ -76,4 +120,6 @@ Contract: `SPEC.md`. Orchestrator: this session. Implementers + reviewer: subage
 - T06b: implemented → harness 134/134 PASS → committed on `orchestrate/v2`.
 - T05 addendum sent: `cmd/validate` fresh-clone fallback (release graph/pings → in-memory matcher when `data/matched/` missing).
 - T06a negotiation dispatched (site build + wasm + parity + serve + deploy script).
+- T06a: negotiated (11 points: meta.nodes, worst_min precise + meta.worst_min, buildsite builds wasm, host stub, core/venues split, venue snapping, geometry simplification, kmh, docs/ preservation, parity self-contained, serve) → implementing.
+- Quota event: free subagent model hit usage limit and both implementing sessions errored. T05's code was already on disk (`core/model`, `cmd/estimate`, `cmd/validate` with release fallback, `cmd/carcheck`; `go build`/`go vet`/`go test ./core/model` pass; no output JSONs yet). T06a had written no code. Both resumed on `deepseek/deepseek-flash#max`.
 - Human: away until ping; no more questions.
