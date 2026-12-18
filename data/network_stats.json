@@ -1,0 +1,33 @@
+{
+  "nodes": 241238,
+  "directed_edges": 597485,
+  "total_km": 40528.8,
+  "edges_with_speed": 597485,
+  "speed_coverage_pct": 100.0,
+  "top_highway_types": {
+    "residential": 504237,
+    "tertiary": 57182,
+    "secondary": 17000,
+    "primary": 7574,
+    "living_street": 5525,
+    "unclassified": 2463,
+    "trunk": 1633,
+    "primary_link": 535,
+    "trunk_link": 463,
+    "secondary_link": 361,
+    "tertiary_link": 255,
+    "motorway_link": 130
+  },
+  "top_speeds_kph": {
+    "28": 500868,
+    "39": 54132,
+    "41": 15637,
+    "48": 6735,
+    "25": 5667,
+    "30": 3448,
+    "40": 2640,
+    "23": 2394,
+    "50": 1556,
+    "20": 1506
+  }
+}

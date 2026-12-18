@@ -1,0 +1,35 @@
+# local-only large inputs and intermediates
+data/raw/
+data/*.pkl
+data/*.graphml
+data/osmnx_cache/
+data/clean/
+data/matched/
+data/reach/
+data/graph.bin
+data/model.json
+data/car_check.json
+data/validation.json
+data/routecheck.json
+data/parity.json
+data/ingest_report.json
+data/graph_report.json
+data/model_report.json
+data/*.log
+data/*.pid
+data/*.out
+data/*backup*.geojson
+cache/
+scripts/__pycache__/
+__pycache__/
+.impeccable/
+
+# build outputs
+/bin/
+*.exe
+*.test
+*.out
+
+# OS
+.DS_Store
+Thumbs.db

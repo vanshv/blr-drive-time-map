@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content" />
+<meta name="theme-color" content="#f2e7ce" />
+<title>blr drive time</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="preconnect" href="https://unpkg.com" />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+  :root {
+    --paper: #f2e7ce;
+    --outside: #decfaf;
+    --ink: #3b3224;
+    --ink-soft: #6b6252;
+    --hair: #c9b794;
+    --coral: #d8553b;
+    --card: #fbf4e4;
+    color-scheme: light;
+  }
+  ::selection { background: #f2c9bc; color: var(--ink); }
+  html { height: var(--app-h, 100%); color-scheme: light; }
+  body { position: relative; margin: 0; height: 100%; overflow: hidden; }
+  @media (pointer: fine) {
+    html { overscroll-behavior: none; }
+  }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+    touch-action: manipulation;
+  }
+  #map { position: absolute; inset: 0; cursor: crosshair; }
+
+  .card {
+    position: absolute;
+    top: calc(22px + env(safe-area-inset-top));
+    left: calc(22px + env(safe-area-inset-left));
+    z-index: 2; width: 272px; max-width: calc(100vw - 44px);
+    background: var(--card); border: 1px solid #c3b08a; border-radius: 14px;
+    padding: 18px 18px 16px;
+  }
+  .card h1 {
+    font-family: "Instrument Serif", Georgia, serif; font-weight: 400;
+    font-size: 25px; line-height: 1.1; margin: 0 0 3px; letter-spacing: 0.002em;
+    text-wrap: balance;
+  }
+  .card .sub { font-size: 11.5px; color: var(--ink-soft); margin: 0 0 15px; text-wrap: pretty; }
+  .times { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 13px; }
+  .times button {
+    font: inherit; font-size: 12px; padding: 3px 9px; cursor: pointer;
+    background: none; border: 1px solid transparent; border-radius: 999px;
+    color: var(--ink-soft); font-variant-numeric: tabular-nums;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+  .times button.on {
+    color: #fff8ea; background: var(--coral); border-color: #b8432c;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 1px 2px rgba(120, 50, 30, 0.35);
+  }
+  .times button:hover { color: var(--ink); background: #f1e5cc; }
+  .times button.on:hover { color: #fff8ea; background: var(--coral); }
+  .times button:active { background: #e8d8ba; }
+  .times button.on:active { background: #c44931; }
+  .times span { font-size: 10.5px; color: var(--ink-soft); margin-left: 2px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 15px; }
+  .presets button {
+    font: inherit; font-size: 11.5px; padding: 4px 10px; cursor: pointer;
+    background: #f3e8d0; border: 1px solid #d9c9a8; border-radius: 8px;
+    color: var(--ink-soft);
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+  .presets button:hover { color: var(--ink); background: #fbf1da; border-color: #a8946d; }
+  .presets button:active { background: #eadcbe; }
+  .presets button:disabled { opacity: 0.45; cursor: default; background: #f3e8d0; border-color: #d9c9a8; color: var(--ink-soft); }
+  #here { border-color: var(--coral); color: #a8402a; }
+  #here:hover { background: var(--coral); color: #fff8ea; border-color: #b8432c; }
+  #here:active { background: #c44931; color: #fff8ea; }
+
+  .times button:focus-visible,
+  .presets button:focus-visible,
+  .snackbar button:focus-visible {
+    outline: 2px solid var(--coral);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+
+  .scale { margin-bottom: 12px; }
+  .bar {
+    height: 9px; border-radius: 999px;
+    background: linear-gradient(90deg, #b9f0dd 0%, #5ad3b4 33%, #1fa98f 66%, #0b6c63 100%);
+    box-shadow: inset 0 0 0 1px rgba(11, 108, 99, 0.25);
+  }
+  .ticks {
+    display: flex; justify-content: space-between; font-size: 10px;
+    color: var(--ink-soft); margin-top: 5px; font-variant-numeric: tabular-nums;
+  }
+  .status {
+    font-size: 11px; color: var(--ink-soft); line-height: 1.5; min-height: 32px;
+    font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+  }
+  .status strong { color: var(--ink); font-weight: 500; }
+
+  .places {
+    position: absolute;
+    top: calc(22px + env(safe-area-inset-top));
+    right: calc(22px + env(safe-area-inset-right));
+    z-index: 2;
+    width: 336px; max-width: calc(100vw - 44px);
+    max-height: calc(100% - 44px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; overflow: hidden;
+    background: var(--card); border: 1px solid #c3b08a; border-radius: 14px;
+  }
+  .sheet-toggle {
+    display: none; align-items: center; justify-content: center; gap: 5px;
+    width: 100%; padding: 7px 0 2px; border: 0; background: none; cursor: pointer;
+    color: var(--ink-soft); touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sheet-grip { display: block; width: 26px; height: 3px; border-radius: 99px; background: #d5c4a2; }
+  .sheet-toggle-label { font-size: 10.5px; color: var(--ink-soft); }
+  .sheet-toggle svg { display: block; transition: transform 160ms ease; }
+  .sheet-times, .sheet-status { display: none; }
+  .places.expanded .sheet-toggle svg { transform: rotate(180deg); }
+  .sheet-toggle:focus-visible { outline: 2px solid var(--coral); outline-offset: -2px; border-radius: 8px; }
+  .places-head { padding: 15px 16px 12px; border-bottom: 1px solid #e7dabd; }
+  .places-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .places h2 {
+    font-family: "Instrument Serif", Georgia, serif; font-weight: 400;
+    font-size: 26px; line-height: 1.05; margin: 0; letter-spacing: 0.002em;
+    text-wrap: balance;
+  }
+  .places-count {
+    flex: 0 0 auto; font-size: 10.5px; color: var(--ink-soft);
+    background: #f1e5cc; border: 1px solid #d9c9a8; border-radius: 999px;
+    padding: 2px 8px; font-variant-numeric: tabular-nums;
+  }
+  .places-count[hidden] { display: none; }
+  .places-sub { margin: 5px 0 0; font-size: 11.5px; color: var(--ink-soft); line-height: 1.45; text-wrap: pretty; }
+  .filters { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 11px; }
+  .filters[hidden] { display: none; }
+  .filters button {
+    font: inherit; font-size: 11.5px; padding: 5px 10px; cursor: pointer;
+    background: none; border: 1px solid transparent; border-radius: 999px;
+    color: var(--ink-soft); touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+  .filters button:hover { background: #f1e5cc; color: var(--ink); }
+  .filters button.on { background: var(--coral); border-color: #b8432c; color: #fff8ea; }
+  .filters button.on:hover { background: var(--coral); color: #fff8ea; }
+  .filters button:disabled:not(.on) { cursor: default; background: none; color: #8a7d68; border-color: transparent; }
+  .filters button:disabled:not(.on):hover { background: none; color: #8a7d68; }
+  .filters button:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+  .filter-count { margin-left: 4px; font-size: 10px; font-variant-numeric: tabular-nums; display: inline-block; min-width: 2ch; }
+  .search { margin-top: 10px; }
+  .search[hidden] { display: none; }
+  .search input {
+    width: 100%; box-sizing: border-box; font: inherit; font-size: 11.5px; color: var(--ink);
+    background: #fffdf7; border: 1px solid #d9c9a8; border-radius: 8px; padding: 6px 10px;
+    -webkit-appearance: none; appearance: none;
+  }
+  .search input::placeholder { color: #786c58; opacity: 1; }
+  .search input:focus-visible { outline: 2px solid var(--coral); outline-offset: 1px; }
+
+  .places-body {
+    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding: 6px; scrollbar-width: thin; scrollbar-color: #cfbd99 transparent;
+  }
+  .places.has-more .places-body {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
+  }
+  .places-body::-webkit-scrollbar { width: 8px; }
+  .places-body::-webkit-scrollbar-thumb { background: #d5c4a2; border-radius: 99px; border: 2px solid var(--card); }
+  .places-state { padding: 22px 12px 24px; }
+  .places-state[hidden] { display: none; }
+  .places-state-title { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .places-state-text { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--ink-soft); max-width: 34ch; text-wrap: pretty; }
+  .state-action {
+    margin-top: 12px; font: inherit; font-size: 11.5px; padding: 5px 12px; cursor: pointer;
+    border-radius: 999px; border: 1px solid #b8432c; background: var(--coral); color: #fff8ea;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    transition: background 120ms ease;
+  }
+  .state-action:hover { background: #c44931; }
+  .state-action:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+  .skeletons { padding: 10px 8px; }
+  .skeletons[hidden] { display: none; }
+  .skeleton-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 4px; }
+  .skeleton-stack { flex: 1; min-width: 0; }
+  .skeleton-line { height: 10px; border-radius: 99px; background: #eadfc6; animation: pulse 1.1s ease-in-out infinite alternate; }
+  .skeleton-line.wide { width: 46%; }
+  .skeleton-line.short { width: 20%; height: 18px; }
+  .skeleton-line.thin { height: 8px; width: 62%; margin-top: 6px; }
+  @keyframes pulse { from { opacity: 0.55; } to { opacity: 1; } }
+  .venue-list { list-style: none; margin: 0; padding: 0; }
+  .venue-list[hidden] { display: none; }
+  .venue { content-visibility: auto; contain-intrinsic-size: 0 49px; }
+  .venue + .venue { border-top: 1px solid #f0e5cf; }
+  .venue-btn {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+    background: none; border: 0; border-radius: 8px; padding: 8px 10px;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  .venue-btn:hover { background: #f4ead4; }
+  .venue-btn:focus-visible { outline: 2px solid var(--coral); outline-offset: -2px; }
+  .venue.selected .venue-btn { background: #f6ead1; box-shadow: inset 0 0 0 1.5px var(--coral); }
+  .venue-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .venue-name { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .venue-meta { font-size: 11.5px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .venue-picked { color: #a8402a; font-weight: 600; }
+  .venue-picked[hidden] { display: none; }
+  .venue-time {
+    flex: 0 0 auto; font-size: 11px; border-radius: 999px; border: 1px solid transparent;
+    padding: 2px 7px; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .venue-time strong { font-weight: 600; }
+  .venue-time.band-0 { background: #b9f0dd; color: #063f39; border-color: #9ad9c5; }
+  .venue-time.band-1 { background: #5ad3b4; color: #032622; border-color: #43b89a; }
+  .venue-time.band-2 { background: #1fa98f; color: #032622; border-color: #188c77; }
+  .venue-time.band-3 { background: #0b6c63; color: #fff8ea; border-color: #075049; }
+  .place-pin { cursor: default; transform-origin: 50% 50%; animation: pin-drop 240ms cubic-bezier(.2,.9,.3,1.2); }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+
+  .snackbar {
+    position: absolute;
+    left: 50%;
+    bottom: calc(128px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 3;
+    display: flex; align-items: center; gap: 14px;
+    width: min(520px, calc(100vw - 44px));
+    box-sizing: border-box;
+    background: var(--card); border: 1px solid #c3b08a; border-radius: 12px;
+    padding: 12px 14px 12px 16px;
+    font-size: 12px; line-height: 1.45; color: var(--ink-soft);
+    animation: snack-in 260ms ease-out;
+  }
+  .snackbar[hidden] { display: none; }
+  .snackbar p { margin: 0; text-wrap: pretty; }
+  .snackbar strong { color: var(--ink); font-weight: 600; }
+  .snackbar button {
+    flex: 0 0 auto;
+    font: inherit; font-size: 11.5px; padding: 5px 11px; cursor: pointer;
+    background: var(--coral); border: 1px solid #b8432c; border-radius: 999px;
+    color: #fff8ea;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    transition: background 120ms ease, border-color 120ms ease;
+  }
+  .snackbar button:hover { background: #c44931; }
+  @keyframes snack-in {
+    from { transform: translate(-50%, 8px); opacity: 0; }
+    to { transform: translate(-50%, 0); opacity: 1; }
+  }
+
+  .vignette {
+    position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(74, 56, 30, 0.22) 100%);
+  }
+  .compass {
+    position: absolute;
+    left: calc(24px + env(safe-area-inset-left));
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    z-index: 2; pointer-events: none; opacity: 0.72;
+  }
+  .pin { cursor: default; transform-origin: 50% 100%; animation: pin-drop 260ms cubic-bezier(.2,.9,.3,1.2); }
+  @keyframes pin-drop {
+    from { transform: translateY(-10px) scale(0.8); opacity: 0; }
+    to { transform: translateY(0) scale(1); opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pin, .place-pin, .skeleton-line { animation: none; }
+    .snackbar { animation: none; }
+    .times button, .presets button, .snackbar button, .filters button, .sheet-toggle svg, .state-action { transition: none; }
+  }
+  .maplibregl-ctrl-attrib { font-size: 10px; background: rgba(251, 244, 228, 0.85) !important; }
+  .maplibregl-ctrl-attrib a { color: var(--ink-soft); }
+  .maplibregl-ctrl-group button:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+  .maplibregl-ctrl-bottom-right {
+    right: calc(336px + 34px);
+    margin-bottom: env(safe-area-inset-bottom);
+    margin-right: env(safe-area-inset-right);
+  }
+  :root { --sheet-h: 32vh; }
+  @media (max-width: 780px) {
+    .card { top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); padding: 14px 14px 12px; }
+    .card h1 { font-size: 22px; }
+    .sheet-toggle { display: flex; }
+    .places {
+      top: auto; left: 12px; right: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      width: auto; max-width: none; max-height: var(--sheet-h);
+    }
+    .places:not(.expanded) .places-sub { display: none; }
+    .places:not(.expanded) .search[data-empty="true"] { display: none; }
+    .sheet-open .card { display: none; }
+    .places-head { padding: 6px 14px 10px; }
+    .places h2 { font-size: 23px; }
+    .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 8px; padding-bottom: 2px; gap: 2px; }
+    .filters::-webkit-scrollbar { display: none; }
+    .filters.can-scroll-right {
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    }
+    .filters button { padding: 6px 6px; flex: 0 0 auto; font-size: 11px; }
+    .filter-count { margin-left: 2px; font-size: 10px; min-width: 1ch; }
+    .places.expanded .sheet-times { display: flex; margin: 10px 0 0; }
+    .places.expanded .sheet-times span { display: none; }
+    .places.expanded .sheet-times button { padding: 4px 9px; }
+    .places.expanded .sheet-status {
+      display: block; margin: 9px 0 0; font-size: 10.5px; color: var(--ink-soft);
+      line-height: 1.45; font-variant-numeric: tabular-nums;
+    }
+    .places.expanded .sheet-status strong { color: var(--ink); font-weight: 500; }
+    .places-body { padding: 4px; }
+    .venue { contain-intrinsic-size: 0 42px; }
+    .venue-btn { padding: 6px 8px; }
+    .compass { display: none; }
+    .maplibregl-ctrl-bottom-right { right: env(safe-area-inset-right); bottom: calc(var(--sheet-h) + 14px); margin-right: 0; }
+    .snackbar { bottom: calc(var(--sheet-h) + 140px + env(safe-area-inset-bottom)); width: calc(100vw - 24px); padding: 10px 12px; }
+    .places.expanded ~ .snackbar { visibility: hidden; }
+  }
+</style>
+</head>
+<body>
+<div id="map" role="region" aria-label="Map of Bengaluru showing roads reachable within the chosen time"></div>
+<div class="vignette"></div>
+<svg class="compass" width="52" height="62" viewBox="0 0 52 62" aria-hidden="true" focusable="false">
+  <text x="26" y="11" text-anchor="middle" font-family="Georgia, serif" font-size="11" fill="#6b6252">N</text>
+  <circle cx="26" cy="35" r="19" fill="#f7f2e6" fill-opacity="0.55" stroke="#8b7d5c" stroke-width="1"/>
+  <path d="M26 20 L30 31 L41 35 L30 39 L26 50 L22 39 L11 35 L22 31 Z" fill="#5c5140"/>
+  <path d="M26 20 L26 50" stroke="#f7f2e6" stroke-width="0.8"/>
+</svg>
+<section class="card" aria-labelledby="title">
+  <h1 id="title">20 Minutes Out of Here</h1>
+  <p class="sub">Click anywhere inside Bengaluru. Add up to 5 points.</p>
+  <div class="times" id="times" role="group" aria-label="Time limit">
+    <button type="button" data-min="10" aria-label="10 minutes" aria-pressed="false">10</button>
+    <button type="button" data-min="20" aria-label="20 minutes" aria-pressed="true" class="on">20</button>
+    <button type="button" data-min="30" aria-label="30 minutes" aria-pressed="false">30</button>
+    <button type="button" data-min="45" aria-label="45 minutes" aria-pressed="false">45</button>
+    <button type="button" data-min="60" aria-label="60 minutes" aria-pressed="false">60</button>
+    <span aria-hidden="true">minutes</span>
+  </div>
+  <div class="presets" role="group" aria-label="Start points">
+    <button type="button" data-lat="12.9757" data-lon="77.6065" data-zoom="12.4">MG Road</button>
+    <button type="button" data-lat="12.9698" data-lon="77.7500" data-zoom="12.4">Whitefield</button>
+    <button type="button" data-lat="12.964118" data-lon="77.713037" data-zoom="12.4">AECS Layout</button>
+    <button type="button" data-lat="12.926904" data-lon="77.670188" data-zoom="12.4">Green Glen Layout</button>
+    <button type="button" data-lat="12.8452" data-lon="77.6602" data-zoom="12.4">Electronic City</button>
+    <button type="button" data-lat="13.1989" data-lon="77.7068" data-zoom="12.4">Airport</button>
+    <button type="button" data-lat="12.9352" data-lon="77.6245" data-zoom="12.4">Koramangala</button>
+    <button type="button" id="here">Where I Am</button>
+    <button type="button" id="clear" aria-label="Clear all start points" disabled>Clear</button>
+  </div>
+  <div class="scale" aria-hidden="true">
+    <div class="bar" id="bar"></div>
+    <div class="ticks" id="ticks"><span>0</span><span>10</span><span>20 min</span></div>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite">Pick a start point.</div>
+</section>
+<aside class="places" id="places" aria-labelledby="places-title">
+  <button type="button" class="sheet-toggle" id="sheet-toggle" aria-expanded="false" aria-controls="places-body" aria-label="Expand places list">
+    <span class="sheet-grip" aria-hidden="true"></span>
+    <span class="sheet-toggle-label" id="sheet-toggle-label">Expand List</span>
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+      <path d="M2 4.5 6 8l4-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <header class="places-head">
+    <div class="places-top">
+      <h2 id="places-title">Places to Go</h2>
+      <span class="places-count" id="places-count" hidden></span>
+    </div>
+    <p class="places-sub" id="places-sub">Restaurants, restobars, bars and pubs inside your drive time.</p>
+    <div class="filters" id="filters" role="group" aria-label="Filter places by type" hidden>
+      <button type="button" data-cat="all" class="on" aria-pressed="true">All<span class="filter-count"></span></button>
+      <button type="button" data-cat="restaurant" aria-pressed="false">Restaurants<span class="filter-count"></span></button>
+      <button type="button" data-cat="restobar" aria-pressed="false">Restobars<span class="filter-count"></span></button>
+      <button type="button" data-cat="bar" aria-pressed="false">Bars<span class="filter-count"></span></button>
+      <button type="button" data-cat="pub" aria-pressed="false">Pubs<span class="filter-count"></span></button>
+    </div>
+    <div class="search" id="search-wrap" hidden>
+      <input id="place-search" type="search" placeholder="Search places…" aria-label="Search places by name" autocomplete="off" spellcheck="false" />
+    </div>
+    <div class="times sheet-times" id="sheet-times" role="group" aria-label="Time limit">
+      <button type="button" data-min="10" aria-label="10 minutes" aria-pressed="false">10</button>
+      <button type="button" data-min="20" aria-label="20 minutes" aria-pressed="true" class="on">20</button>
+      <button type="button" data-min="30" aria-label="30 minutes" aria-pressed="false">30</button>
+      <button type="button" data-min="45" aria-label="45 minutes" aria-pressed="false">45</button>
+      <button type="button" data-min="60" aria-label="60 minutes" aria-pressed="false">60</button>
+    </div>
+    <p class="sheet-status" id="sheet-status" role="status" aria-live="polite"></p>
+  </header>
+  <div class="places-body" id="places-body">
+    <div class="skeletons" id="skeletons" hidden aria-hidden="true">
+      <div class="skeleton-row"><div class="skeleton-stack"><div class="skeleton-line wide"></div><div class="skeleton-line thin"></div></div><div class="skeleton-line short"></div></div>
+      <div class="skeleton-row"><div class="skeleton-stack"><div class="skeleton-line wide"></div><div class="skeleton-line thin"></div></div><div class="skeleton-line short"></div></div>
+      <div class="skeleton-row"><div class="skeleton-stack"><div class="skeleton-line wide"></div><div class="skeleton-line thin"></div></div><div class="skeleton-line short"></div></div>
+      <div class="skeleton-row"><div class="skeleton-stack"><div class="skeleton-line wide"></div><div class="skeleton-line thin"></div></div><div class="skeleton-line short"></div></div>
+    </div>
+    <div class="places-state" id="places-state">
+      <p class="places-state-title" id="places-state-title">No start points yet</p>
+      <p class="places-state-text" id="places-state-text">Click the map or pick a preset to see what you can reach.</p>
+      <button type="button" class="state-action" id="state-action" hidden></button>
+    </div>
+    <ul class="venue-list" id="venue-list" aria-label="Reachable places" hidden></ul>
+  </div>
+  <p class="sr-only" id="places-announce" role="status" aria-live="polite"></p>
+</aside>
+<aside class="snackbar" id="snackbar" aria-label="Planning hint" hidden>
+  <p id="hint-text" role="status" aria-live="polite"><strong>Planning with friends?</strong> Click the map to add up to 5 start points. The roads and places left are within <span id="hint-min">20</span> minutes of all of them. Clear or right-click resets the points.</p>
+  <button type="button" id="dismiss-hint">Got it</button>
+</aside>
+
+<script>
+const MAX_POINTS = 5;
+const VALID_MINUTES = [10, 20, 30, 45, 60];
+const VALID_CATS = ["all", "restaurant", "restobar", "bar", "pub"];
+const params = new URLSearchParams(location.search);
+let activeCat = VALID_CATS.includes(params.get("cat")) ? params.get("cat") : "all";
+let searchQuery = params.get("q") || "";
+let MINUTES = VALID_MINUTES.includes(Number(params.get("min"))) ? Number(params.get("min")) : 20;
+const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)");
+const NUMBER = new Intl.NumberFormat();
+const HINT_KEY = "blr-meet-hint-dismissed";
+const CAT_LABELS = { restaurant: "Restaurant", restobar: "Restobar", bar: "Bar", pub: "Pub" };
+const CAT_PLURAL = { restaurant: "restaurants", restobar: "restobars", bar: "bars", pub: "pubs" };
+
+function validLatLon(lat, lon) {
+  return Number.isFinite(lat) && Number.isFinite(lon) &&
+    lat > 12.5 && lat < 13.4 && lon > 77.2 && lon < 78.0;
+}
+
+function parsePoint(raw) {
+  const [latS, lonS] = String(raw).split(",");
+  const lat = Number(latS), lon = Number(lonS);
+  return validLatLon(lat, lon) ? { lat, lon } : null;
+}
+
+let initialPoints = params.getAll("p").map(parsePoint).filter(Boolean).slice(0, MAX_POINTS);
+if (!initialPoints.length && params.has("lat") && params.has("lon")) {
+  const p = parsePoint(`${params.get("lat")},${params.get("lon")}`);
+  if (p) initialPoints = [p];
+}
+
+const STOPS = ["#b9f0dd", "#5ad3b4", "#1fa98f", "#0b6c63"];
+// Four equal bands of whatever time is selected, so the picture always reads.
+function rampFor(minutes) {
+  const step = minutes / 4;
+  return ["step", ["get", "min"], STOPS[0], step, STOPS[1], step * 2, STOPS[2], step * 3, STOPS[3]];
+}
+
+function pointsPhrase(n) {
+  if (n === 1) return "your start point";
+  if (n === 2) return "both points";
+  return `all ${n} points`;
+}
+
+function nextMinutes() {
+  return VALID_MINUTES.find(m => m > MINUTES) ?? null;
+}
+
+function titleCase(text) {
+  return text.replace(/\b[a-z]/g, ch => ch.toUpperCase());
+}
+
+const map = new maplibregl.Map({
+  container: "map",
+  style: "/web/style.json",
+  center: [77.60, 12.97],
+  zoom: 11.6,
+  minZoom: 9.5,
+  attributionControl: { compact: true },
+});
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+
+const EMPTY = { type: "FeatureCollection", features: [] };
+const status = document.getElementById("status");
+const titleEl = document.getElementById("title");
+const clearBtn = document.getElementById("clear");
+const snackbar = document.getElementById("snackbar");
+const placesPanel = document.getElementById("places");
+const placesCount = document.getElementById("places-count");
+const placesSub = document.getElementById("places-sub");
+const filtersEl = document.getElementById("filters");
+const searchWrap = document.getElementById("search-wrap");
+const placeSearch = document.getElementById("place-search");
+const placesBody = document.getElementById("places-body");
+const skeletons = document.getElementById("skeletons");
+const placesState = document.getElementById("places-state");
+const placesStateTitle = document.getElementById("places-state-title");
+const placesStateText = document.getElementById("places-state-text");
+const stateAction = document.getElementById("state-action");
+const venueList = document.getElementById("venue-list");
+const placesAnnounce = document.getElementById("places-announce");
+const sheetToggle = document.getElementById("sheet-toggle");
+
+let CITY = null;
+let CITY_BOUNDS = null;
+let points = initialPoints.slice();
+let markers = [];
+let abort = null;
+let mapReady = false;
+let lastPlaces = [];
+let currentList = [];
+let venueMarker = null;
+let selectedKey = null;
+let sheetExpanded = false;
+let searchTimer = null;
+let filterOverflowRaf = 0;
+let stateActionFn = null;
+let pendingFrame = false;
+
+function pointKey(p) {
+  return `${p.name}|${Number(p.lat).toFixed(5)}|${Number(p.lon).toFixed(5)}`;
+}
+
+function announce(text) {
+  placesAnnounce.textContent = "";
+  window.setTimeout(() => { placesAnnounce.textContent = text; }, 30);
+}
+
+function syncUrl() {
+  const next = new URLSearchParams();
+  points.forEach(p => next.append("p", `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`));
+  next.set("min", String(MINUTES));
+  if (activeCat !== "all") next.set("cat", activeCat);
+  if (searchQuery.trim()) next.set("q", searchQuery.trim());
+  history.replaceState(null, "", `?${next.toString()}`);
+}
+
+function syncClear() {
+  clearBtn.disabled = points.length === 0;
+}
+
+function computeMapPadding() {
+  const narrow = window.innerWidth <= 780;
+  const cardRect = document.querySelector(".card").getBoundingClientRect();
+  if (narrow) {
+    const sheetRect = placesPanel.getBoundingClientRect();
+    return {
+      top: Math.min(Math.round(cardRect.bottom + 8 + 38), Math.round(window.innerHeight * 0.52)),
+      bottom: Math.min(Math.round(window.innerHeight - sheetRect.top + 42), Math.round(window.innerHeight * 0.66)),
+      left: 16,
+      right: 16,
+    };
+  }
+  const panelRect = placesPanel.getBoundingClientRect();
+  return {
+    top: 44,
+    bottom: 44,
+    left: Math.round(cardRect.right + 12),
+    right: Math.round(window.innerWidth - panelRect.left + 12),
+  };
+}
+
+function updateMapPadding() {
+  // Camera padding is passed explicitly to each camera move; nothing global to set.
+}
+
+function resetPadding() {
+  map.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
+}
+
+function setSheetExpanded(expanded) {
+  sheetExpanded = expanded;
+  placesPanel.classList.toggle("expanded", expanded);
+  document.body.classList.toggle("sheet-open", expanded && window.innerWidth <= 780);
+  document.documentElement.style.setProperty("--sheet-h", expanded ? "62vh" : "32vh");
+  sheetToggle.setAttribute("aria-expanded", String(expanded));
+  sheetToggle.setAttribute("aria-label", expanded ? "Collapse places list" : "Expand places list");
+  const toggleLabel = document.getElementById("sheet-toggle-label");
+  if (toggleLabel) toggleLabel.textContent = expanded ? "Collapse List" : "Expand List";
+  updateMapPadding();
+  if (mapReady && points.length) framePoints(false);
+}
+
+sheetToggle.addEventListener("click", () => setSheetExpanded(!sheetExpanded));
+
+fetch("/web/blr-boundary.geojson").then(r => r.json()).then(d => {
+  const ring = d.features[0].geometry.coordinates[0];
+  CITY = ring;
+  let w = 999, s = 999, e = -999, n = -999;
+  for (const [x, y] of ring) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
+  CITY_BOUNDS = [[w, s], [e, n]];
+  map.setMaxBounds([[w - 0.35, s - 0.06], [e + 0.35, n + 0.06]]);
+  const fitCity = () => {
+    if (!points.length && mapReady) {
+      map.fitBounds(CITY_BOUNDS, { padding: computeMapPadding(), duration: 0 });
+    }
+  };
+  if (map.loaded()) fitCity(); else map.once("load", fitCity);
+});
+
+function insideCity(ll) {
+  if (!CITY) return true;
+  const x = ll.lng, y = ll.lat;
+  let inside = false;
+  for (let i = 0, j = CITY.length - 1; i < CITY.length; j = i++) {
+    const xi = CITY[i][0], yi = CITY[i][1], xj = CITY[j][0], yj = CITY[j][1];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+map.on("load", () => {
+  map.addSource("live", { type: "geojson", data: EMPTY });
+  // Soft glow under the revealed roads, then a thin dark edge, so the streets
+  // read like lit paths on a game map.
+  map.addLayer({
+    id: "reach-glow", type: "line", source: "live",
+    filter: ["!=", ["get", "minor"], 1],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": "#39c9aa",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 11, 6, 13, 9, 15, 16],
+      "line-opacity": 0.22,
+      "line-blur": 5,
+    },
+  });
+  map.addLayer({
+    id: "reach-casing", type: "line", source: "live",
+    filter: ["!=", ["get", "minor"], 1],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": "#063f39",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3.4, 13, 4.8, 15, 8.4],
+      "line-opacity": 0.42,
+    },
+  });
+  map.addLayer({
+    id: "reach-major", type: "line", source: "live",
+    filter: ["!=", ["get", "minor"], 1],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": rampFor(MINUTES),
+      "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.8, 13, 2.9, 15, 5.6],
+      "line-opacity": 1,
+    },
+  });
+  map.addLayer({
+    id: "reach-minor", type: "line", source: "live",
+    filter: ["==", ["get", "minor"], 1], minzoom: 13.2,
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": rampFor(MINUTES),
+      "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.2, 16, 3.4],
+      "line-opacity": 0.95,
+    },
+  });
+
+  // Everything past the city edge is one flat tone, laid over the roads on purpose:
+  // reach lines stop dead where Bengaluru ends.
+  map.addSource("mask", { type: "geojson", data: "/web/blr-mask.geojson" });
+  map.addLayer({
+    id: "outside", type: "fill", source: "mask",
+    // Not a wall: a veil. The rest of the state stays faintly legible underneath,
+    // the way a game map keeps the edges of the world drawn but quiet.
+    paint: { "fill-color": "#decfaf", "fill-opacity": 0.72 },
+  });
+  map.addSource("boundary", { type: "geojson", data: "/web/blr-boundary.geojson" });
+  map.addLayer({
+    id: "boundary-shadow", type: "line", source: "boundary",
+    layout: { "line-join": "round" },
+    paint: {
+      "line-color": "#3a2d18",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 10, 14, 14, 30],
+      "line-opacity": 0.24,
+      "line-blur": 8,
+    },
+  });
+  map.addLayer({
+    id: "boundary-halo", type: "line", source: "boundary",
+    layout: { "line-join": "round" },
+    paint: {
+      "line-color": "#fbf4e2",
+      "line-width": ["interpolate", ["linear"], ["zoom"], 10, 7, 14, 13],
+      "line-opacity": 0.95,
+      "line-blur": 1.5,
+    },
+  });
+  map.addLayer({
+    id: "boundary", type: "line", source: "boundary",
+    layout: { "line-join": "round" },
+    paint: { "line-color": "#4a3f2d", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.8, 14, 3.6] },
+  });
+
+  map.addSource("venues", { type: "geojson", data: EMPTY });
+  map.addLayer({
+    id: "venue-dots", type: "circle", source: "venues",
+    paint: {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 2.2, 13, 3.6, 15, 5.2],
+      "circle-color": "#4a3f2d",
+      "circle-stroke-color": "#fff8ea",
+      "circle-stroke-width": 1.2,
+      "circle-opacity": 0.92,
+    },
+  });
+  map.on("click", "venue-dots", (e) => {
+    const f = e.features && e.features[0];
+    if (!f) return;
+    const idx = currentList.findIndex(p => pointKey(p) === f.properties.key);
+    if (idx >= 0) selectVenue(idx, { fromMap: true });
+  });
+  map.on("mouseenter", "venue-dots", () => { map.getCanvas().style.cursor = "pointer"; });
+  map.on("mouseleave", "venue-dots", () => { map.getCanvas().style.cursor = "crosshair"; });
+
+  mapReady = true;
+  updateMapPadding();
+
+  if (points.length) {
+    points.forEach((p, i) => dropMarker(p.lon, p.lat, i + 1));
+    syncClear();
+    framePoints(false);
+    pendingFrame = true;
+    compute();
+  }
+});
+
+function updateVenueSource() {
+  if (!mapReady) return;
+  const src = map.getSource("venues");
+  if (!src) return;
+  if (!currentList.length) {
+    src.setData(EMPTY);
+    return;
+  }
+  src.setData({
+    type: "FeatureCollection",
+    features: currentList.map(p => ({
+      type: "Feature",
+      properties: { key: pointKey(p), category: p.category, name: p.name },
+      geometry: { type: "Point", coordinates: [p.lon, p.lat] },
+    })),
+  });
+}
+
+function setEmptyState(title, text, action) {
+  placesStateTitle.textContent = title;
+  placesStateText.textContent = text;
+  stateActionFn = action ? action.onClick : null;
+  if (action) {
+    stateAction.textContent = action.label;
+    stateAction.hidden = false;
+  } else {
+    stateAction.hidden = true;
+  }
+  placesState.hidden = false;
+  venueList.hidden = true;
+}
+
+stateAction.addEventListener("click", () => {
+  if (typeof stateActionFn === "function") stateActionFn();
+});
+
+const sheetStatus = document.getElementById("sheet-status");
+const mirrorStatus = () => { if (sheetStatus) sheetStatus.innerHTML = status.innerHTML; };
+new MutationObserver(mirrorStatus).observe(status, { childList: true, characterData: true, subtree: true });
+mirrorStatus();
+
+function showSkeletons(show) {
+  skeletons.hidden = !show;
+  if (show) {
+    placesState.hidden = true;
+    venueList.hidden = true;
+  }
+}
+
+function updateFilterButtons() {
+  filtersEl.querySelectorAll("button").forEach(b => {
+    const on = b.dataset.cat === activeCat;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+}
+
+function updateFilterOverflow() {
+  const horizontal = filtersEl.scrollWidth > filtersEl.clientWidth + 2;
+  const moreRight = horizontal && (filtersEl.scrollWidth - filtersEl.scrollLeft - filtersEl.clientWidth > 2);
+  filtersEl.classList.toggle("can-scroll-right", moreRight);
+}
+
+filtersEl.addEventListener("scroll", () => {
+  window.cancelAnimationFrame(filterOverflowRaf);
+  filterOverflowRaf = window.requestAnimationFrame(updateFilterOverflow);
+}, { passive: true });
+
+function updateScrollCue() {
+  if (venueList.hidden) {
+    placesPanel.classList.remove("has-more");
+    return;
+  }
+  const more = placesBody.scrollHeight > placesBody.clientHeight + 4;
+  const atBottom = placesBody.scrollTop + placesBody.clientHeight >= placesBody.scrollHeight - 4;
+  placesPanel.classList.toggle("has-more", more && !atBottom);
+}
+
+placesBody.addEventListener("scroll", updateScrollCue, { passive: true });
+
+function showVenueMarker(place) {
+  if (venueMarker) venueMarker.remove();
+  const el = document.createElement("div");
+  el.className = "place-pin";
+  el.innerHTML = `<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
+    <circle cx="13" cy="13" r="10.5" fill="#d8553b" stroke="#fff8ea" stroke-width="2.6"/>
+    <circle cx="13" cy="13" r="3.4" fill="#fff8ea"/>
+  </svg>`;
+  el.style.cssText = "line-height:0;filter:drop-shadow(0 2px 2px rgba(47,34,14,.4))";
+  venueMarker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([place.lon, place.lat]).addTo(map);
+}
+
+function clearVenueSelection() {
+  selectedKey = null;
+  if (venueMarker) { venueMarker.remove(); venueMarker = null; }
+}
+
+function renderPlaces(resetScroll = true) {
+  const query = searchQuery.trim().toLowerCase();
+  const matched = query ? lastPlaces.filter(p => p.name.toLowerCase().includes(query)) : lastPlaces;
+  const counts = {};
+  for (const p of matched) counts[p.category] = (counts[p.category] || 0) + 1;
+  if (activeCat !== "all" && !counts[activeCat]) {
+    activeCat = "all";
+    syncUrl();
+  }
+  filtersEl.querySelectorAll("button").forEach(b => {
+    const cat = b.dataset.cat;
+    const n = cat === "all" ? matched.length : (counts[cat] || 0);
+    const countEl = b.querySelector(".filter-count");
+    if (countEl) countEl.textContent = NUMBER.format(n);
+    b.disabled = lastPlaces.length === 0 || n === 0;
+  });
+  updateFilterButtons();
+  const hasAny = lastPlaces.length > 0;
+  filtersEl.hidden = !hasAny;
+  searchWrap.hidden = !hasAny;
+
+  if (!hasAny) {
+    placesCount.hidden = true;
+    currentList = [];
+    venueList.replaceChildren();
+    updateVenueSource();
+    clearVenueSelection();
+    placesSub.textContent = "Restaurants, restobars, bars and pubs inside your drive time.";
+    if (points.length === 0) {
+      setEmptyState("No start points yet", "Click the map or pick a preset to see what you can reach.", {
+        label: "Start at MG Road",
+        onClick: () => { addPoint(12.9757, 77.6065); pendingFrame = true; framePoints(); },
+      });
+      announce("No start points yet. Click the map or pick a preset.");
+    } else {
+      const next = nextMinutes();
+      setEmptyState(`No place within ${MINUTES} minutes`,
+        points.length === 1
+          ? "Try a longer time or pick another start point."
+          : "No place is within reach of everyone. Try a longer time or move a point.",
+        next ? { label: `Try ${next} Minutes`, onClick: () => setMinutes(next) } : null);
+      announce(`No place within ${MINUTES} minutes of ${pointsPhrase(points.length)}.`);
+    }
+    if (resetScroll) placesBody.scrollTop = 0;
+    window.requestAnimationFrame(updateScrollCue);
+    return;
+  }
+
+  placesSub.textContent = `Within ${MINUTES} min of ${pointsPhrase(points.length)}, soonest first.`;
+  const list = activeCat === "all" ? matched : matched.filter(p => p.category === activeCat);
+  currentList = list;
+  placesCount.textContent = NUMBER.format(list.length);
+  placesCount.hidden = false;
+
+  if (selectedKey && !list.some(p => pointKey(p) === selectedKey)) {
+    clearVenueSelection();
+  }
+
+  if (!list.length) {
+    if (query) {
+      setEmptyState("No places match your search", `Nothing named “${searchQuery.trim()}” is in reach. Clear the search or try another name.`, {
+        label: "Clear Search",
+        onClick: () => { searchQuery = ""; placeSearch.value = ""; searchWrap.dataset.empty = "true"; syncUrl(); renderPlaces(); },
+      });
+      announce(`No places match ${searchQuery.trim()}.`);
+    } else {
+      const label = CAT_PLURAL[activeCat] || "places";
+      setEmptyState(`No ${label} in reach`, `No ${label} are within ${MINUTES} minutes. Show all types or try a longer time.`, {
+        label: "Show All Types",
+        onClick: () => { activeCat = "all"; syncUrl(); renderPlaces(); },
+      });
+      announce(`No ${label} within ${MINUTES} minutes.`);
+    }
+    venueList.replaceChildren();
+    updateVenueSource();
+    if (resetScroll) placesBody.scrollTop = 0;
+    window.requestAnimationFrame(updateScrollCue);
+    return;
+  }
+
+  placesState.hidden = true;
+  skeletons.hidden = true;
+  venueList.hidden = false;
+  const frag = document.createDocumentFragment();
+  let selectedIdx = -1;
+  list.forEach((p, idx) => {
+    const key = pointKey(p);
+    const isSelected = selectedKey === key;
+    if (isSelected) selectedIdx = idx;
+    const li = document.createElement("li");
+    li.className = isSelected ? "venue selected" : "venue";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "venue-btn";
+    btn.dataset.idx = String(idx);
+    btn.tabIndex = -1;
+    if (isSelected) btn.setAttribute("aria-current", "true");
+    const main = document.createElement("span");
+    main.className = "venue-main";
+    const nm = document.createElement("span");
+    nm.className = "venue-name";
+    nm.textContent = p.name;
+    const meta = document.createElement("span");
+    meta.className = "venue-meta";
+    const area = p.area ? titleCase(p.area) : "";
+    const cuisine = p.cuisine ? titleCase(p.cuisine) : "";
+    const bits = [];
+    if (area) bits.push(area);
+    if (cuisine) bits.push(cuisine);
+    if (!bits.length) bits.push(CAT_LABELS[p.category] || "Place");
+    bits.forEach((bit, i) => {
+      if (i) meta.append(document.createTextNode(", "));
+      meta.append(document.createTextNode(bit));
+    });
+    if (isSelected) {
+      meta.append(document.createTextNode(", "));
+      const picked = document.createElement("span");
+      picked.className = "venue-picked";
+      picked.textContent = "Selected";
+      meta.append(picked);
+    }
+    main.append(nm, meta);
+    const time = document.createElement("span");
+    const band = Math.min(3, Math.max(0, Math.floor(p.min / (MINUTES / 4))));
+    time.className = `venue-time band-${band}`;
+    const strong = document.createElement("strong");
+    strong.textContent = String(p.min);
+    time.append(strong, document.createTextNode(" min"));
+    btn.append(main, time);
+    li.append(btn);
+    frag.append(li);
+  });
+  venueList.replaceChildren(frag);
+  const focusIdx = selectedIdx >= 0 ? selectedIdx : 0;
+  const buttons = venueList.querySelectorAll("button[data-idx]");
+  if (buttons[focusIdx]) buttons[focusIdx].tabIndex = 0;
+  updateVenueSource();
+  if (selectedKey) {
+    const sel = list.find(p => pointKey(p) === selectedKey);
+    if (sel) showVenueMarker(sel);
+  }
+  if (resetScroll) placesBody.scrollTop = 0;
+  announce(`${NUMBER.format(list.length)} places within ${MINUTES} minutes of ${pointsPhrase(points.length)}.`);
+  window.requestAnimationFrame(() => { updateScrollCue(); updateFilterOverflow(); updateMapPadding(); });
+}
+
+function selectVenue(idx, opts = {}) {
+  const place = currentList[idx];
+  if (!place) return;
+  const key = pointKey(place);
+  selectedKey = key;
+  const lis = Array.from(venueList.children);
+  lis.forEach((li, i) => {
+    const on = i === idx;
+    li.classList.toggle("selected", on);
+    const btn = li.querySelector("button");
+    if (!btn) return;
+    btn.tabIndex = on ? 0 : -1;
+    if (on) btn.setAttribute("aria-current", "true");
+    else btn.removeAttribute("aria-current");
+    const meta = li.querySelector(".venue-meta");
+    if (meta) {
+      const existing = meta.querySelector(".venue-picked");
+      if (on && !existing) {
+        meta.append(document.createTextNode(", "));
+        const picked = document.createElement("span");
+        picked.className = "venue-picked";
+        picked.textContent = "Selected";
+        meta.append(picked);
+      } else if (!on && existing) {
+        // remove the ", " text node before the label too
+        const prev = existing.previousSibling;
+        if (prev && prev.nodeType === Node.TEXT_NODE) prev.remove();
+        existing.remove();
+      }
+    }
+  });
+  showVenueMarker(place);
+  if (opts.fromMap) {
+    const li = venueList.children[idx];
+    if (li) li.scrollIntoView({ block: "nearest", behavior: REDUCED.matches ? "auto" : "smooth" });
+  }
+  const center = [place.lon, place.lat];
+  if (REDUCED.matches) map.jumpTo({ center, zoom: 14.2 });
+  else map.flyTo({ center, zoom: 14.2, speed: 1.0, essential: true });
+}
+
+venueList.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-idx]");
+  if (!btn) return;
+  selectVenue(Number(btn.dataset.idx));
+});
+
+venueList.addEventListener("keydown", (e) => {
+  const btn = e.target.closest("button[data-idx]");
+  if (!btn) return;
+  const buttons = Array.from(venueList.querySelectorAll("button[data-idx]"));
+  const i = buttons.indexOf(btn);
+  let next = null;
+  if (e.key === "ArrowDown") next = buttons[Math.min(buttons.length - 1, i + 1)];
+  else if (e.key === "ArrowUp") next = buttons[Math.max(0, i - 1)];
+  else if (e.key === "Home") next = buttons[0];
+  else if (e.key === "End") next = buttons[buttons.length - 1];
+  if (next) {
+    e.preventDefault();
+    buttons.forEach(b => { b.tabIndex = -1; });
+    next.tabIndex = 0;
+    next.focus();
+  }
+});
+
+filtersEl.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-cat]");
+  if (!btn || btn.disabled) return;
+  activeCat = btn.dataset.cat;
+  updateFilterButtons();
+  syncUrl();
+  renderPlaces();
+});
+
+placeSearch.addEventListener("input", () => {
+  searchQuery = placeSearch.value;
+  searchWrap.dataset.empty = searchQuery.trim() ? "false" : "true";
+  window.clearTimeout(searchTimer);
+  searchTimer = window.setTimeout(() => {
+    syncUrl();
+    renderPlaces();
+  }, 120);
+});
+
+async function compute() {
+  if (!points.length) return;
+  if (abort) abort.abort();
+  abort = new AbortController();
+  const ctrl = abort;
+  status.textContent = "Searching roads…";
+  placesBody.setAttribute("aria-busy", "true");
+  placesSub.textContent = `Searching within ${MINUTES} min…`;
+  if (!lastPlaces.length) {
+    placesCount.hidden = true;
+    filtersEl.hidden = true;
+    searchWrap.hidden = true;
+    showSkeletons(true);
+  }
+  const q = new URLSearchParams();
+  q.set("min", String(MINUTES));
+  points.forEach(p => q.append("p", `${p.lat},${p.lon}`));
+  try {
+    const res = await fetch(`/meet?${q.toString()}`, { signal: ctrl.signal });
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.json();
+    if (ctrl.signal.aborted) return;
+    map.getSource("live").setData(data);
+    const m = data.meta;
+    if (points.length === 1) {
+      status.innerHTML = `<strong>${NUMBER.format(m.edges)}</strong> road segments within ${MINUTES}&nbsp;min.<br>` +
+        `Start snapped ${m.snap_m}&nbsp;m to the nearest road.`;
+    } else {
+      status.innerHTML = `<strong>${NUMBER.format(m.edges)}</strong> road segments ${pointsPhrase(points.length)} can reach within ${MINUTES}&nbsp;min.<br>` +
+        `Worst start is ${m.snap_m}&nbsp;m from the nearest road.`;
+    }
+    placesBody.setAttribute("aria-busy", "false");
+    showSkeletons(false);
+    lastPlaces = Array.isArray(data.places) ? data.places : [];
+    renderPlaces();
+    if (pendingFrame) { pendingFrame = false; framePoints(false); }
+  } catch (e) {
+    if (e.name === "AbortError") return;
+    status.textContent = "Could not draw that point. Check the server is running, then try again.";
+    placesBody.setAttribute("aria-busy", "false");
+    showSkeletons(false);
+    lastPlaces = [];
+    currentList = [];
+    placesCount.hidden = true;
+    filtersEl.hidden = true;
+    searchWrap.hidden = true;
+    venueList.replaceChildren();
+    updateVenueSource();
+    clearVenueSelection();
+    placesSub.textContent = "Places could not be loaded.";
+    setEmptyState("Could not load places", "Check the server is running, then try again.", {
+      label: "Try Again",
+      onClick: () => compute(),
+    });
+    announce("Could not load places. Check the server is running, then try again.");
+  }
+}
+
+function dropMarker(lon, lat, num) {
+  const el = document.createElement("div");
+  el.className = "pin";
+  el.innerHTML = `<svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true" focusable="false">
+    <path d="M15 1.5C7.5 1.5 2 7 2 13.8 2 22.4 15 36.5 15 36.5S28 22.4 28 13.8C28 7 22.5 1.5 15 1.5Z"
+          fill="#d8553b" stroke="#fff8ea" stroke-width="2.5"/>
+    <circle cx="15" cy="13.8" r="6.2" fill="#fff8ea"/>
+    <text x="15" y="16.9" text-anchor="middle" font-family="Instrument Sans, ui-sans-serif, system-ui, sans-serif"
+          font-size="9" font-weight="700" fill="#b8432c">${num}</text>
+  </svg>`;
+  el.style.cssText = "line-height:0;filter:drop-shadow(0 3px 3px rgba(47,34,14,.35))";
+  const marker = new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([lon, lat]).addTo(map);
+  markers.push(marker);
+}
+
+function addPoint(lat, lon) {
+  if (points.length >= MAX_POINTS) {
+    status.textContent = `You can add up to ${MAX_POINTS} points. Clear or right-click to start over.`;
+    announce(`You can add up to ${MAX_POINTS} points.`);
+    return;
+  }
+  points.push({ lat, lon });
+  dropMarker(lon, lat, points.length);
+  syncClear();
+  syncUrl();
+  compute();
+}
+
+function clearPoints() {
+  if (abort) abort.abort();
+  pendingFrame = false;
+  points = [];
+  markers.forEach(m => m.remove());
+  markers = [];
+  clearVenueSelection();
+  const src = map.getSource && map.getSource("live");
+  if (src) src.setData(EMPTY);
+  const vsrc = map.getSource && map.getSource("venues");
+  if (vsrc) vsrc.setData(EMPTY);
+  status.textContent = "Pick a start point.";
+  lastPlaces = [];
+  currentList = [];
+  placesBody.setAttribute("aria-busy", "false");
+  showSkeletons(false);
+  renderPlaces();
+  syncClear();
+  syncUrl();
+}
+
+map.on("click", (e) => {
+  if (map.queryRenderedFeatures(e.point, { layers: ["venue-dots"] }).length) return;
+  if (!insideCity(e.lngLat)) {
+    status.textContent = "That is outside Bengaluru. Pick a point inside the outline.";
+    return;
+  }
+  addPoint(e.lngLat.lat, e.lngLat.lng);
+});
+
+map.on("contextmenu", (e) => {
+  if (e.preventDefault) e.preventDefault();
+  clearPoints();
+});
+
+function moveTo(lon, lat, zoom) {
+  map.stop();
+  resetPadding();
+  const padding = computeMapPadding();
+  if (REDUCED.matches) {
+    map.jumpTo({ center: [lon, lat], zoom, padding });
+  } else {
+    map.flyTo({ center: [lon, lat], zoom, speed: 0.9, essential: true, padding });
+  }
+}
+
+function framePoints(animate = true) {
+  updateMapPadding();
+  map.stop();
+  resetPadding();
+  if (!points.length) return;
+  if (points.length === 1) {
+    moveTo(points[0].lon, points[0].lat, 12.4);
+    return;
+  }
+  const b = new maplibregl.LngLatBounds();
+  points.forEach(p => b.extend([p.lon, p.lat]));
+  map.fitBounds(b, {
+    padding: computeMapPadding(),
+    maxZoom: 13,
+    duration: animate && !REDUCED.matches ? 650 : 0,
+  });
+}
+
+function setMinutes(mins) {
+  MINUTES = mins;
+  document.querySelectorAll("#times button, #sheet-times button").forEach(b => {
+    const on = Number(b.dataset.min) === mins;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  titleEl.textContent = mins === 60 ? "An Hour Out of Here" : `${mins} Minutes Out of Here`;
+  document.getElementById("ticks").innerHTML =
+    `<span>0</span><span>${Math.round(mins / 2)}</span><span>${mins}&nbsp;min</span>`;
+  const hintMin = document.getElementById("hint-min");
+  if (hintMin) hintMin.textContent = String(mins);
+  const paint = rampFor(mins);
+  ["reach-major", "reach-minor"].forEach(id => { if (map.getLayer(id)) map.setPaintProperty(id, "line-color", paint); });
+  syncUrl();
+  if (points.length && mapReady) compute();
+}
+
+document.querySelectorAll("#times button, #sheet-times button").forEach(b => {
+  b.addEventListener("click", () => setMinutes(Number(b.dataset.min)));
+});
+
+clearBtn.addEventListener("click", clearPoints);
+
+document.getElementById("here").addEventListener("click", () => {
+  if (!navigator.geolocation) {
+    status.textContent = "This browser cannot share your location. Pick a preset instead.";
+    return;
+  }
+  status.textContent = "Asking the browser where you are…";
+  navigator.geolocation.getCurrentPosition(pos => {
+    const { latitude: lat, longitude: lon } = pos.coords;
+    if (!insideCity({ lng: lon, lat })) {
+      status.textContent = "You are outside Bengaluru. Pick a start point inside the outline.";
+      return;
+    }
+    addPoint(lat, lon);
+    pendingFrame = true;
+    framePoints();
+  }, err => {
+    status.textContent = `No location shared: ${err.message}. Pick a preset instead.`;
+  }, { enableHighAccuracy: true, timeout: 10000 });
+});
+
+document.querySelectorAll(".presets button[data-lat]").forEach(b => {
+  b.addEventListener("click", () => {
+    const lat = Number(b.dataset.lat), lon = Number(b.dataset.lon);
+    addPoint(lat, lon);
+    pendingFrame = true;
+    framePoints();
+  });
+});
+
+document.getElementById("dismiss-hint").addEventListener("click", () => {
+  snackbar.hidden = true;
+  try { localStorage.setItem(HINT_KEY, "1"); } catch (e) { /* storage disabled */ }
+});
+
+let hintDismissed = false;
+try { hintDismissed = localStorage.getItem(HINT_KEY) === "1"; } catch (e) { /* storage disabled */ }
+if (!hintDismissed) {
+  window.setTimeout(() => { snackbar.hidden = false; }, 800);
+}
+
+let lastAppHeight = 0;
+function syncViewportHeight() {
+  const vv = window.visualViewport;
+  if (vv && Math.abs(vv.scale - 1) > 0.001) return; // don't reflow during pinch-zoom
+  const h = Math.round(vv ? vv.height : window.innerHeight);
+  if (h === lastAppHeight) return;
+  lastAppHeight = h;
+  document.documentElement.style.setProperty("--app-h", `${h}px`);
+  if (mapReady) map.resize();
+  updateScrollCue();
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", syncViewportHeight);
+  window.visualViewport.addEventListener("scroll", syncViewportHeight);
+}
+syncViewportHeight();
+
+window.addEventListener("resize", () => {
+  if (window.innerWidth > 780 && sheetExpanded) setSheetExpanded(false);
+  syncViewportHeight();
+  updateMapPadding();
+  updateScrollCue();
+  updateFilterOverflow();
+});
+
+placeSearch.addEventListener("focus", () => {
+  window.setTimeout(() => placeSearch.scrollIntoView({ block: "nearest" }), 250);
+});
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => { updateMapPadding(); updateFilterOverflow(); });
+}
+
+setSheetExpanded(false);
+placeSearch.value = searchQuery;
+searchWrap.dataset.empty = placeSearch.value.trim() ? "false" : "true";
+setMinutes(MINUTES);
+syncClear();
+if (points.length) {
+  placesSub.textContent = `Searching within ${MINUTES} min…`;
+  placesCount.hidden = true;
+  filtersEl.hidden = true;
+  searchWrap.hidden = true;
+  showSkeletons(true);
+} else {
+  renderPlaces();
+}
+</script>
+</body>
+</html>
