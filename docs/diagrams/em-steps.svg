@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 226" role="img" aria-labelledby="em-title em-desc">
+  <title id="em-title">From a transition to a mixture likelihood and an EM update of eight parameters</title>
+  <desc id="em-desc">Left: one transition has an observed time and up to four candidate paths. Middle: each candidate path gives a lognormal density at the observed time through a Fenton-Wilkinson moment match. Right: EM computes candidate responsibilities and updates eight parameters by BFGS, using one path when locked and a uniform mixture when latent.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; fill: #1c1c1a; }
+    .num { font-size: 12px; font-weight: 700; fill: #9a3c12; }
+    .title { font-size: 13px; font-weight: 700; }
+    .label { font-size: 11.5px; }
+    .small { font-size: 10.5px; fill: #55544e; }
+    .box { fill: #ffffff; stroke: #aaa596; stroke-width: 1.2; }
+    .warmline { stroke: #9a3c12; stroke-width: 2.2; fill: none; }
+    .arrow { stroke: #9a3c12; stroke-width: 1.6; fill: none; }
+  </style>
+  <defs>
+    <marker id="arr-em" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#9a3c12"/></marker>
+  </defs>
+  <rect width="720" height="226" fill="#ffffff"/>
+
+  <rect x="6" y="26" width="178" height="162" rx="5" class="box"/>
+  <text x="18" y="47" class="num">1 · OBSERVE</text>
+  <text x="18" y="67" class="title">One transition</text>
+  <text x="18" y="90" class="label">observed dt (s)</text>
+  <text x="18" y="106" class="label">endpoints A → B</text>
+  <text x="18" y="130" class="label">up to 4 candidate</text>
+  <text x="18" y="146" class="label">paths; matched path</text>
+  <text x="18" y="162" class="label">always included</text>
+  <path d="M30 174 C70 158 112 186 162 172" class="warmline"/>
+  <circle cx="30" cy="174" r="3.5" fill="#1c1c1a"/><circle cx="162" cy="172" r="3.5" fill="#1c1c1a"/>
+  <line x1="184" y1="108" x2="204" y2="108" class="arrow" marker-end="url(#arr-em)"/>
+
+  <rect x="210" y="26" width="226" height="162" rx="5" class="box"/>
+  <text x="222" y="47" class="num">2 · SCORE EACH PATH</text>
+  <text x="222" y="67" class="title">One lognormal density</text>
+  <text x="222" y="90" class="label">path = Σ (length × rate)</text>
+  <text x="222" y="106" class="label">+ one junction per portion</text>
+  <text x="222" y="130" class="label">match mean m and variance v</text>
+  <text x="222" y="146" class="label">with Fenton–Wilkinson</text>
+  <text x="222" y="170" class="label">→ f_p(dt) for each candidate p</text>
+  <line x1="436" y1="108" x2="456" y2="108" class="arrow" marker-end="url(#arr-em)"/>
+
+  <rect x="462" y="26" width="252" height="162" rx="5" class="box"/>
+  <text x="474" y="47" class="num">3 · EM, 20 ITERATIONS</text>
+  <text x="474" y="67" class="title">Update the eight numbers</text>
+  <text x="474" y="90" class="label">locked: one path, f_shortest(dt)</text>
+  <text x="474" y="106" class="label">latent: (1/K) Σ f_p(dt)</text>
+  <text x="474" y="130" class="label">E-step: candidate responsibilities</text>
+  <text x="474" y="146" class="label">M-step: BFGS on 8 parameters</text>
+  <text x="474" y="170" class="label">keep the old state if a step does not improve</text>
+
+  <text x="360" y="213" text-anchor="middle" class="small">Shipped fit: observed log-likelihood −1,484,274.14 → −758,022.29; maximum decrease 0; all values finite.</text>
+</svg>

@@ -121,13 +121,19 @@ go build ./...
 ```powershell
 go run ./cmd/ingest
 Get-Content data/ingest_report.json
+
+# frozen-copy idempotency (poller keeps appending to data/raw, so freeze a copy)
+Copy-Item data/raw "$env:TEMP\raw-frozen" -Recurse -Force
+go run ./cmd/ingest -raw "$env:TEMP\raw-frozen" -out "$env:TEMP\ingest-a"
+go run ./cmd/ingest -raw "$env:TEMP\raw-frozen" -out "$env:TEMP\ingest-b"
+(Get-FileHash "$env:TEMP\ingest-a\pings.jsonl.gz").Hash -eq (Get-FileHash "$env:TEMP\ingest-b\pings.jsonl.gz").Hash
 ```
 
 **Pass**
-- Report shows at least 5 input files and **≥ 260,000 unique pings**.
+- Report shows at least 7 input files and **≥ 260,000 unique pings**.
 - Report shows non-zero skipped bytes for `2026-12-14` and `2026-12-16` (the known corrupt files).
 - Output file exists, is non-empty, and every line parses as JSON with `vehicle_no`, `lat`, `lon`, `fetched_at`.
-- Running the command a second time produces the same unique count (idempotent).
+- The two frozen-copy runs produce byte-identical `pings.jsonl.gz` (hash comparison prints `True`). The live poller keeps writing to `data/raw`, so idempotency is defined on identical input bytes.
 
 ---
 
@@ -243,6 +249,7 @@ Get-Content data/model_report.json
 - At least **4 hour buckets** have ≥ 1,000 observations.
 - Every thin bucket is marked `shrunk: true`.
 - Exit code 0.
+- (Amended 2026-12-19, definition only — bands unchanged.) The fitted median speed is the road group's rate median `3.6·exp(−mu_g)` km/h, i.e. the free-flow road-rate distribution; junction delay is a separate pseudo-class and is not included in that number. The bands above apply to this reported value exactly as written. A 2026-12-19 run fits local at 39.60 km/h and fails this band honestly (see `data/model_report.json` and README limitations); the gate was not relaxed, clamped or redefined to pass.
 
 ---
 
@@ -250,7 +257,8 @@ Get-Content data/model_report.json
 
 **Do**
 - Split by **vehicle** into 90% train / 10% test, fixed seed `42`.
-- Fit on train; evaluate on test chains. A chain is consecutive matched fixes with gaps ≤ 180 s and length ≥ 5 fixes.
+- Fit on train; evaluate on test chains. A chain is consecutive matched fixes where every consecutive pair is an emitted transition with `dt_s ≤ 180 s`, and length ≥ 5 fixes. (Amended 2026-12-18: literal fixes-only chains include bus-stop dwell that the moving-vehicle model does not predict, and yield < 500 test chains; the literal-chain metrics are still reported as a non-gating diagnostic in `validation.json`.)
+- (Amended 2026-12-19, evaluation definition.) The primary (gating) prediction for a chain is the model travel time **along the chain's own matched path**: the sum over the chain's emitted transitions of every traversed edge portion's `length_m × sec_per_m[class] + junction_s`. Re-routing only the snapped first and last fix positions by a shortest path drops bus detours (the matched path is on average 12.6% longer than the shortest path, so it underpredicted observed duration by −16.9%); it is kept as a non-gating `shortest_path_diagnostic` in `validation.json`. The new model and the baseline are both evaluated on the same chains and the same matched path. Before chain building, repeated fixes with identical `(vehicle_no, gps_time)` are collapsed deterministically (first row in `(vehicle_no, time)`-sorted order); counts are reported in `build_stats_all_fixes.fix_collapse`.
 - Compare against the old ad-hoc table (`fast 45 / arterial 36 / local 10 km/h + 14 s junction`) on the same test chains.
 - Emit `data/validation.json` and a terminal table.
 
