@@ -1,0 +1,16 @@
+# Built site output. Generated from web/, core/, cmd and the release data by
+# scripts/deploy-site.ps1 (go run ./cmd/buildsite); keep it out of GitHub's
+# language breakdown and collapse its diffs.
+docs/index.html linguist-generated=true
+docs/explainer.html linguist-generated=true
+docs/app.css linguist-generated=true
+docs/app.js linguist-generated=true
+docs/worker.js linguist-generated=true
+docs/wasm_exec.js linguist-generated=true
+docs/style.json linguist-generated=true
+docs/*.geojson linguist-generated=true
+docs/core.wasm linguist-generated=true
+docs/data/** linguist-generated=true
+
+# Snapshot inputs/outputs, not source code.
+data/release/* linguist-generated=true
