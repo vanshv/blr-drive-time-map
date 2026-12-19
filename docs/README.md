@@ -2,6 +2,8 @@
 
 [Open the map](https://vanshv.github.io/blr-drive-time-map-site/) · [Acceptance script](ACCEPTANCE.md)
 
+> **Transparency note:** This is mostly an AI-driven project, built as a test of an AI coding workflow from data pipeline to model to static site. Treat it as an experiment, not a production transit service. Results, including the two failed gates, are reported as run.
+
 You give it up to five start points and a time limit, and it shows the roads and venues that every point can reach by car within that limit. This page explains how the numbers get there. It assumes undergrad CS maths and no prior reading in map matching or travel-time estimation.
 
 Two papers do most of the work: [Newson & Krumm (2009)](#references) for map matching, and [Hunter, Herring, Abbeel & Bayen (2009)](#references) for fitting travel times. The rest is Dijkstra on an OpenStreetMap graph, some data cleanup, and a browser build. The result numbers are checked against the output files; the [acceptance script](ACCEPTANCE.md) shows how to regenerate them.

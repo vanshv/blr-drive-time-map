@@ -6,6 +6,8 @@ Which roads and places can one person — or a group of up to five — reach wit
 
 **How it works:** [Overview](docs/README.md) · [Map matching](docs/map-matching/README.md) · [Travel-time model](docs/travel-time-model/README.md) · [Validation](docs/validation/README.md) · [Queries and the browser](docs/browser/README.md) · [Acceptance script](docs/ACCEPTANCE.md)
 
+> **Transparency note:** This is mostly an AI-driven project, built as a test of an AI coding workflow from data pipeline to model to static site. Treat it as an experiment, not a production transit service. Results, including the two failed gates, are reported as run.
+
 > **Status:** Held-out validation passes (`VALIDATION: PASS`). Two gates fail honestly and are left failing: the model-fit speed band (`ESTIMATE: FAIL`, local group 39.601 km/h against an 8–30 km/h band) and the car-speed check (`CAR CHECK: FAIL`, LOOCV MAPE 42.356%). Gates were not relaxed, clamped or tuned. See [Honest failures](docs/validation/README.md#honest-failures).
 
 The site is public from a separate repository, [`vanshv/blr-drive-time-map-site`](https://github.com/vanshv/blr-drive-time-map-site), because GitHub Free cannot serve Pages from the private source repository. The source stays here. `docs/` is the built site; `scripts/deploy-site.ps1` publishes its contents.
