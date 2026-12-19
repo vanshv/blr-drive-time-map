@@ -5,7 +5,40 @@ Contract: `SPEC.md`. Orchestrator: this session. Implementers + reviewer: subage
 
 ---
 
-## HANDOFF — end of day 2026-12-18 (user stopping for the day)
+## STATUS — 2026-12-19 (current; supersedes the shutdown notes below)
+
+**Where things stand.** T01–T08 are done (T05 carries two recorded honest gate failures). T09 README/acceptance and T10 explainer are in progress next, then review + PR. Public site is live at **https://vanshv.github.io/blr-drive-time-map-site/** (published from the separate public repo `vanshv/blr-drive-time-map-site`, contents of `docs/` at root, Pages from `main` `/`; source stays in the private repo).
+
+### T05 revision — 2026-12-19
+- **Model**: grouped 8-parameter EM (fast/arterial/local mu+sigma, junction muJ+sigmaJ), observed-data Fenton–Wilkinson path likelihood, deterministic BFGS M-step, 20 monotone iterations, 65 s/iteration. `ESTIMATE: FAIL` (exit 1) honestly: local free-flow median **39.601 km/h** outside 8–30 (fast 30.737 PASS, arterial 29.079 PASS); LL −1,484,274.14 → −758,022.29, max decrease 0, all finite; 13 buckets n≥1000; junction 7.4909 s, σJ 1.493. Not clamped/tuned.
+- **Validation evaluation bug found + fixed**: `EvaluateChains` was scoring chains by shortest-path re-route between first/last fix, not along the chain's matched path; matched path is 12.6% longer on average. New primary `EvaluateChainsMatchedPath` sums each chain's emitted transition edge portions (`length_m·sec_per_m[class] + junction_s`) for new model and baseline on the same path. Old re-route kept as non-gating `shortest_path_diagnostic`. SPEC T07 amended 2026-12-19. Model refit not needed (same train fit).
+- **Validation result**: `VALIDATION: PASS` (exit 0, ~5m). Split 881/98 vehicles, overlap 0; train fit 125,549 transitions, LL −1,298,286.84 → −671,892.56, max decrease 0; held-out 1,180 primary test chains: **MAPE 24.728%** (≤25), **MAE 2.9357 min** (≤3.5), **bias +3.963%** (≤10), baseline MAPE 59.204% = 139.42% relatively worse (≥10%), all finite. Non-gating: shortest re-route MAPE 24.195% / MAE 3.2777 / bias −16.921%; literal fixes-only 615 chains MAPE 45.747% / MAE 21.3576. `data/validation.json` SHA-256 `1F07AECF…D5151A` (normal and fresh-clone fallback byte-identical modulo `input`; fallback 5m0.8s).
+- **Car check**: `CAR CHECK: FAIL` (exit 1) honestly: LOOCV MAPE **42.356%**, worst **30.947 min**, new not worse **2/5**; old-table MAPE 30.302%; full-fit scale 1.0692. Trips: Bookshop −29.0%, Forum −9.5%, Orion +31.0%, Esteem −5.1%, Jayanagar +28.9%. Recorded, not tuned.
+- **Handoff**: `.handoff/T05.md` (updated §6 with the correction and evidence).
+
+### T06a — validated 2026-12-19 (built with the T05 revision model)
+- `core/query`, `core/venues`, `cmd/wasm`, `cmd/buildsite`, `cmd/parity`, `cmd/serve`, `scripts/wasm-smoke.cjs`, `scripts/deploy-site.ps1`; generated `docs/` (core.wasm 2,919,286 B ≤3 MB; data/graph.bin.gz 9,599,718 B ≤12 MB, graphVersion `2a0692622bb4`; venues.json 483,799 B / 3,807 venues; model.json 114,412 B; parity.json 861 B; `.nojekyll`).
+- `go run ./cmd/buildsite` → `site built: docs/` (44 s); S1 edges=20,615 places=1,168 worst=20.00 snap=168.8; **S2 edges=395 places=10 worst=30.00**; S3 edges=0 places=0. Two rebuilds: graph.bin.gz/model.json/venues.json/core.wasm/parity.json SHA-256 identical across runs. `data/parity.json` == `docs/data/parity.json`.
+- `node scripts/wasm-smoke.cjs` → `WASM SMOKE PASS` (blrInit 313,458 nodes / 771,623 edges; S1 parity exact; 2.9 MB wasm).
+- `go run ./cmd/serve -addr 127.0.0.1:8832 docs`: `/` 200 text/html; `/core.wasm` 200 application/wasm; `/data/model.json` 200 application/json; `/data/parity.json` 200 application/json; `/app.js` 200 text/javascript; `/style.json` 200 application/json; `/blr-mask.geojson` 200 application/geo+json; `/data/graph.bin.gz` 200 application/gzip, **no Content-Encoding**, magic `1f8b`; 404s for missing.txt and `/data/`.
+- `go build ./...`, `go vet ./...`, `go test ./core/query ./core/venues ./cmd/wasm` clean; wasm build to temp = 2,919,286 B.
+- Handoff: `.handoff/T06a.md` (deviation: `cmd/wasm` uses hand-written JSON parser `cmd/wasm/json.go` to stay under 3 MB).
+
+### T07 — real-browser parity PASS 2026-12-19
+- Harness `%TEMP%\opencode\t07-parity.js` against `http://127.0.0.1:8831` real worker + wasm + Cache Storage, 21/21 checks PASS:
+  - S1 native 20,615 edges / 1,168 places / worst 20.00 → browser 20,615 / 1,168 / 20.00 (`graph loaded: 313458 nodes, 771623 edges`).
+  - S2 native 395 / 10 / 30.00 → browser 395 / 10 / 30.00.
+  - S3 native 0 / 0 / 0 → browser 0 / 0 / 0.
+  - No console errors, no exceptions, no local HTTP ≥400, no failed requests; screenshots S1–S3 desktop + 390 mobile in `%TEMP%\opencode\t07-review\`; graph load ~0.75–2.7 s, query 0.3–0.9 s.
+
+### T08 — deployed 2026-12-19
+- `scripts/deploy-site.ps1` fixed for Windows PowerShell 5.1 (expected-404 `gh api` calls captured with EAP=Continue helper `Invoke-Captured`), `gh` path prepended. Creates public `vanshv/blr-drive-time-map-site`, pushes `docs/` contents to `main`, enables Pages from `main` `/`. Temp-repo push only; source git untouched.
+- Live checks (`curl.exe`, https://vanshv.github.io/blr-drive-time-map-site/): `/` 200 text/html 10,020 B; `/core.wasm` 200 application/wasm 2,919,286 B (magic `0061736d`); `/data/graph.bin.gz` 200 application/gzip 9,599,718 B, no Content-Encoding (magic `1f8b`); `/data/model.json` 200 114,412 B; `/data/parity.json` 200 861 B; `/data/venues.json` 200 483,799 B; app/worker/wasm_exec/style all 200. Phone incognito check remains for the human (T13).
+- **Pages URL**: https://vanshv.github.io/blr-drive-time-map-site/
+
+---
+
+## HANDOFF — end of day 2026-12-18 (historical; user stopped for the day)
 
 **Start here on resume.** Per-agent checkpoints (written by the agents themselves, untracked local files): `.handoff/T05.md`, `.handoff/T06a.md`. Sections below this one hold every decision, amended contract and validation evidence for finished tickets.
 
@@ -99,13 +132,13 @@ T05 implemented the contract we approved; the contract itself is flawed. Two ind
 | T02 | T02 | Go ingest `cmd/ingest` + `core/ingest` + tests, `-raw`/`-out` flags | T01 | **PASS 2026-12-18**: 7 files, 298,588 unique, 981 vehicles, skipped 12-14=84, 12-16=13495; 298,588 lines parse; frozen copy runs byte-identical (pings SHA 44DC065E…, report 1C5E524D…); 3.4 s | validated | ses_d7616577bffenAzP6LheQsdNbJ |
 | T03 | T03+T04 | `cmd/buildgraph` → graph.bin + report; `core/graph` (Dijkstra/A*/k-shortest/nearest); `cmd/routecheck` | T01 | **PASS 2026-12-18**: 313,458 nodes / 771,623 edges; 33 raw / 15 normalized classes sums OK; 0 bad length/NaN; graph.bin 21,327,211 B (≤30 MB), SHA identical on rebuild; routecheck 100/100, `PASS`, 0 length diff, MG→Whitefield 17,442.44 m (Dijkstra=A*), k-shortest 3 nondecreasing, known unreachable clean; 16.4 s / 4.1 s | validated | ses_d76165778ffe1JxankeL9imU2B |
 | T04 | T05 | HMM mapmatching (Newson–Krumm) → transitions.jsonl.gz, fixes.jsonl.gz, report, sample.geojson | T02,T03 | **PASS 2026-12-18**: match_rate 0.9813 (293,017/298,588), median snap 4.51 m, p90 28.0 m, route/straight median 1.0026 p90 1.165, transitions 140,350, dt≤0 = 0, deterministic hashes, fixes == matched, sample.geojson 3 vehicles, 8.3 s | validated | ses_d760dab88ffe7u4bPO1jq390Dz |
-| T05 | T06+T07+T08 | Hunter et al. EM fit + held-out validation + car check (`core/model`, `cmd/estimate`, `cmd/validate`, `cmd/carcheck`) | T04 | 20 monotonic EM iters, finite params, sanity speeds; 0 vehicle overlap, ≥500 transition-linked chains, MAPE ≤25%, MAE ≤3.5 min, \|bias\| ≤10%, baseline ≥10% worse; literal-chain diagnostics reported non-gating; car LOOCV MAPE ≤25%, worst ≤20 min, beats old ≥3/5 | implementing | ses_d76053957ffe5mKLtcb53pt4zr |
-| T06a | T09+T10 | Go `core/query` + `core/venues` + `cmd/wasm` + `cmd/buildsite` + `cmd/parity` + `cmd/serve` + `scripts/deploy-site.ps1` | T05 | `go run ./cmd/buildsite` → `site built: docs/`; graph.bin.gz ≤12 MB; core.wasm ≤3 MB; parity.json 3 scenarios; wasm smoke via Node; serve MIME/raw-gz checks; deterministic build; docs/ non-generated files preserved | implementing | ses_d75dab1ecffe433fFZMP5pFmrh |
+| T05 | T06+T07+T08 | Hunter et al. EM fit + held-out validation + car check (`core/model`, `cmd/estimate`, `cmd/validate`, `cmd/carcheck`) | T04 | **VALIDATION PASS 2026-12-19; ESTIMATE FAIL + CAR CHECK FAIL recorded honestly** (no tuning/clamping). Train fit 125,549 transitions, 20 iters LL −1,298,286.84 → −671,892.56, max dec 0; split 881/98, overlap 0; 1,180 test chains: MAPE 24.728% / MAE 2.9357 min / bias +3.963% / baseline 59.204% (139.42% rel. worse). Matched-path primary eval (old shortest re-route kept as non-gating diagnostic: 24.195% / 3.2777 / −16.921%); literal diag 45.747% / 21.3576 (615 chains). Estimate: fast 30.737 PASS, arterial 29.079 PASS, **local 39.601 FAIL** (>30); 13 buckets n≥1000; junction 7.4909 s. Carcheck: **LOOCV MAPE 42.356% FAIL**, worst 30.947 min FAIL, new not worse 2/5 FAIL; old 30.302%. Normal == fresh-clone fallback byte-identical modulo `input`; determinism proven. | validated (2 honest failures) | ses_d76053957ffe5mKLtcb53pt4zr |
+| T06a | T09+T10 | Go `core/query` + `core/venues` + `cmd/wasm` + `cmd/buildsite` + `cmd/parity` + `cmd/serve` + `scripts/deploy-site.ps1` | T05 | **PASS 2026-12-19**: `site built: docs/`; core.wasm 2,919,286 B ≤3 MB (JSON-parser deviation accepted pending review); graph.bin.gz 9,599,718 B ≤12 MB, graphVersion 2a0692622bb4; venues 3,807; S1 20,615/1,168/20.00, S2 395/10/30.00, S3 0/0; parity.json identical data/docs; wasm smoke PASS; 2-build SHAs identical; build/vet/tests clean; serve MIME/raw-gz table 200 + 404s pass | validated | ses_d75dab1ecffe433fFZMP5pFmrh |
 | T06b | T09+T11+T12 | `web/` responsive UI split into index/app.css/app.js/worker.js | contract fixed | **PASS 2026-12-18**: 134/134 harness checks; `node --check` both; no h-scroll at 360/390/768/1440; min button 44×44 (25 buttons); error card + Retry (worker fatal and query fail); blocked tiles/style fallback keep roads+venues+note; Share restores p/min/cat/q, drops debug; screenshots in temp `ui-review/`; real wasm path deferred to T07 | validated | ses_d7613d73affeNNcxZNmf5Cf1VW |
-| T07 | T10 | native/browser parity verification | T06a,T06b | 3 scenarios: edges within 1%, worst time ±0.1 min, venues ±1, no console errors | planned | — |
-| T08 | T13 | push site to public `blr-drive-time-map-site`, enable Pages, PR | T07 | public URL loads in phone incognito; query + share; curl 200 page/wasm/graph | blocked on T07 | — |
-| T09 | T14+T15 | README, ACCEPTANCE.md, release data | T05,T07 | fresh clone `go run ./cmd/validate` ≤10 min, matches README numbers | planned | — |
-| T10 | explainer | visual README + interactive explainer (one idea at a time) | T05,T07 | README opens with story panels; every number matches validation.json; explainer page opens locally | planned | — |
+| T07 | T10 | native/browser parity verification | T06a,T06b | **PASS 2026-12-19**: 21/21 checks real headless Chrome against local serve + real worker/wasm/Cache Storage; S1 20,615/1,168/20.00, S2 395/10/30.00, S3 0/0/0.00 exact vs `data/parity.json`; 0 console errors/exceptions/failed requests; desktop+390 mobile screenshots in temp `t07-review/`; graph load 0.75–2.7 s, query 0.3–0.9 s | validated | — |
+| T08 | T13 | push site to public `blr-drive-time-map-site`, enable Pages | T07 | **DEPLOYED 2026-12-19**: https://vanshv.github.io/blr-drive-time-map-site/ ; `/` `/core.wasm` `/data/graph.bin.gz` curl 200 (+ all other assets 200); wasm `application/wasm`, `.gz` raw `application/gzip` no Content-Encoding, magic verified; phone incognito check left for human | deployed | — |
+| T09 | T14+T15 | README, ACCEPTANCE.md, release data | T05,T07 | fresh clone `go run ./cmd/validate` ≤10 min, matches README numbers | in progress | — |
+| T10 | explainer | visual README + interactive explainer (one idea at a time) | T05,T07 | README opens with story panels; every number matches validation.json; explainer page opens locally | in progress | — |
 
 ## Deferred / consciously left out
 
