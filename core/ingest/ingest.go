@@ -3,7 +3,7 @@
 // keeps and de-duplicates the usable JSON rows, and writes a clean pings file
 // plus a JSON report.
 //
-// The salvage logic mirrors scripts/probes.py.
+// The salvage logic follows the v1 probe script that was removed in T09.
 package ingest
 
 import (
@@ -23,7 +23,7 @@ import (
 )
 
 // gzipMagic is the three-byte prefix every gzip member starts with (ID1, ID2,
-// compression method 8 = deflate). Like scripts/probes.py we match all three
+// compression method 8 = deflate). Like the v1 probe we match all three
 // bytes so plain padding is not mistaken for a member start.
 var gzipMagic = []byte{0x1f, 0x8b, 0x08}
 
@@ -172,7 +172,7 @@ func recordLine(line []byte, fr *FileReport, seen map[string]struct{}, vehicles 
 	if err := json.Unmarshal(line, &f); err != nil {
 		return
 	}
-	// Keep rows with vehicle_no, lat, lon (as in scripts/probes.py) and
+	// Keep rows with vehicle_no, lat, lon (as in the v1 probe) and
 	// fetched_at, which the clean-output contract requires on every line.
 	vehicle, ok := stringValue(f.VehicleNo)
 	if !ok {
@@ -319,7 +319,7 @@ func appendSized(sb *strings.Builder, s string) {
 // the number of bytes that did not belong to any intact member: corrupt
 // regions before, between, or after members, including a truncated tail.
 //
-// Like scripts/probes.py, it finds the next gzip magic, tries to decode one
+// Like the v1 probe, it finds the next gzip magic, tries to decode one
 // member there, and on failure skips a single byte and searches again.
 func scanMembers(data []byte, fn func(payload []byte)) (members int, skipped int64) {
 	pos := 0

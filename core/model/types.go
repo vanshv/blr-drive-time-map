@@ -161,7 +161,7 @@ const (
 )
 
 // GroupOf returns the road group ("fast", "arterial", "local") of a normalized
-// graph highway class, using the same grouping as scripts/fit3.py.
+// graph highway class, using the same grouping as the v1 fit script.
 func GroupOf(class string) string {
 	switch class {
 	case "motorway", "motorway_link", "trunk", "trunk_link":

@@ -20,14 +20,15 @@ Personal Bengaluru drive-time tool: one road-network search from each start poin
 
 ## Operating Context
 
-- Local web app served at `http://127.0.0.1:8812/web/index.html`.
+- Static site in `docs/` (built by `go run ./cmd/buildsite` and published to GitHub Pages), plus the query core (a Go package compiled to WebAssembly) served at `https://vanshv.github.io/blr-drive-time-map-site/`.
+- Layout: desktop card + map + places panel; mobile bottom sheet. Runs fully in the browser after first load; graph and venues are static files.
 - Users click the map to add up to five numbered start points, pick 10–60 minutes, or pick presets (MG Road, Whitefield, AECS Layout, Green Glen Layout, Electronic City, Airport, Koramangala).
 - Right-click or Clear removes all start points.
 - Venue list filters: All, Restaurants, Restobars, Bars, Pubs.
 
 ## Capabilities and Constraints
 
-- Road graph is the OSM car network for Bengaluru, loaded by `scripts/server.py`; `/meet` returns the intersection of reachable roads for 1–5 points plus reachable venues.
+- Road graph is the OSM car network for Bengaluru (`data/release/graph.bin.gz`, built by `go run ./cmd/buildgraph` from the OSM source graph); the Go query core (`core/query`) returns the intersection of reachable roads for 1–5 points plus reachable venues, natively and in the browser via WebAssembly.
 - Venue data: `data/places_osm.json` pulled from OpenStreetMap via Overpass (ODbL). 3,807 named places; no ratings at launch by decision.
 - Google Places ratings are not used: their terms limit caching (place ID only is storable; lat/lon max 30 days) and forbid Places API content with a non-Google map.
 - Single-page static HTML/CSS/JS (`web/index.html`) with a local MapLibre style (`web/style.json`).

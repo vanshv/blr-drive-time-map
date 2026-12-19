@@ -5,7 +5,7 @@
 // pre-mapped venues (nearest graph node indices) and 1..5 start points, and
 // returns GeoJSON road features, reachable places and metadata.
 //
-// Semantics mirror scripts/reach.py::meet_reach and scripts/server.py:
+// Semantics mirror the v1 reach query (the old Python script was removed):
 //   - each point snaps to its nearest graph node;
 //   - each point gets its own Dijkstra reach set within minutes*60 seconds;
 //   - a road is included only when both endpoints are in every point's reach
@@ -311,7 +311,7 @@ func (e *Engine) Query(points []Point, minutes int) (Result, error) {
 			if !inAll[v] {
 				continue
 			}
-			// Mirror reach.py::meet_reach: length check happens before the
+			// Mirror the v1 reach query: length check happens before the
 			// undirected seen check, so a skipped short parallel edge does
 			// not hide a longer one.
 			if e.g.EdgeLength(eid) < minLen {
@@ -487,7 +487,7 @@ func heapPop(h *nodeHeap) heapItem {
 
 const simplifyToleranceDeg = 1e-4
 
-// simplifyGeometry mirrors scripts/server.py::simplify: keep the first point,
+// simplifyGeometry mirrors the v1 server's simplify: keep the first point,
 // keep an interior point only when its lon or lat differs from the last kept
 // (raw) point by more than 1e-4 degrees, always keep the last point, then
 // round coordinates to 4 decimals. Output coordinates are [lon, lat].
@@ -517,7 +517,7 @@ func simplifyGeometry(pts []graph.Point) [][2]float64 {
 	return out
 }
 
-// minEdgeLength mirrors reach.py: 15 m for <=20 min, 25 m for <=30 min, else
+// minEdgeLength mirrors the v1 reach rule: 15 m for <=20 min, 25 m for <=30 min, else
 // 45 m.
 func minEdgeLength(minutes int) int {
 	switch {

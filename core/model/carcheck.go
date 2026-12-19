@@ -6,7 +6,7 @@ import (
 	"sort"
 )
 
-// CarTrip is one of the five Google Maps car trips from scripts/fit3.py.
+// CarTrip is one of the five Google Maps car trips hard-coded below (the v1 fit script was removed).
 // These are an external check only and are never used for fitting.
 type CarTrip struct {
 	Name      string
@@ -17,7 +17,7 @@ type CarTrip struct {
 	GoogleMin float64
 }
 
-// CarTrips mirrors TRIPS in scripts/fit3.py exactly.
+// CarTrips is the fixed list of five Google Maps trips; they are never used for fitting.
 var CarTrips = []CarTrip{
 	{Name: "Bookshop -> Phoenix Whitefield", StartLat: 12.9742, StartLon: 77.6070, EndLat: 12.9977, EndLon: 77.6966, GoogleMin: 60},
 	{Name: "Forum -> Infosys E City", StartLat: 12.9348, StartLon: 77.6113, EndLat: 12.8503, EndLon: 77.6664, GoogleMin: 42},
@@ -193,7 +193,7 @@ func RunCarCheck(c *GraphCache, ws *Workspace, m *Model) (*CarCheckReport, error
 		Summary:     summary,
 		ModelDef:    "predicted_min(i) = car_scale * model_raw_min(i); one multiplicative scale per fold",
 		BaselineDef: "old ad-hoc table: shortest path under fast 45 / arterial 36 / local 10 km/h + 14 s junction, from nearest node to nearest node; no car scale applied (baseline compared as-is)",
-		Procedure:   "5 Google trips (scripts/fit3.py TRIPS), never used for fitting. For each held-out trip i, one multiplicative car scale is fitted on the other 4 trips by least squares in log space (geometric mean of Google/model ratios), applied to the model's all-day shortest-path time for trip i, and compared with the old-table shortest-path time and Google minutes. new_not_worse = |err_new| <= |err_old| (ties count as not worse).",
+		Procedure:   "5 Google trips (the fixed CarTrips list in core/model/carcheck.go), never used for fitting. For each held-out trip i, one multiplicative car scale is fitted on the other 4 trips by least squares in log space (geometric mean of Google/model ratios), applied to the model's all-day shortest-path time for trip i, and compared with the old-table shortest-path time and Google minutes. new_not_worse = |err_new| <= |err_old| (ties count as not worse).",
 	}
 	checks := CarChecks{
 		LOOCVMAPEAtMost25:     summary.LOOCVMAPEPct <= 25,

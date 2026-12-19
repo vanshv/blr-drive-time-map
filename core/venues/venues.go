@@ -10,7 +10,7 @@
 // boundary. Calls are parallelised across workers but written back by input
 // index, so the output order always matches places_osm.json.
 //
-// Category, cuisine and area derivation mirror scripts/server.py::get_venues.
+// Category, cuisine and area derivation mirror the v1 server's get_venues rules.
 package venues
 
 import (
@@ -102,7 +102,7 @@ func Build(g *graph.Graph, placesJSON []byte, workers int) ([]query.Venue, error
 	return out, nil
 }
 
-// derive mirrors scripts/server.py::get_venues category/cuisine/area rules.
+// derive mirrors the v1 server's get_venues category/cuisine/area rules.
 func derive(name, amenity string, tags map[string]string) (category, cuisine, area string) {
 	if amenity == "restaurant" {
 		if tags["bar"] == "yes" || hasRestobarName(name) {

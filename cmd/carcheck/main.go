@@ -1,5 +1,5 @@
 // Command carcheck runs the T08 external car-speed sanity check on the five
-// Google Maps trips from scripts/fit3.py using leave-one-out calibration of a
+// Google Maps trips hard-coded in core/model/carcheck.go using leave-one-out calibration of a
 // single multiplicative car scale, and writes data/car_check.json.
 package main
 
