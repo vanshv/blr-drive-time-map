@@ -6,7 +6,7 @@ Which roads and places can one person — or a group of up to five — reach wit
 
 **How it works:** [Overview](docs/README.md) · [Map matching](docs/map-matching/README.md) · [Travel-time model](docs/travel-time-model/README.md) · [Validation](docs/validation/README.md) · [Queries and the browser](docs/browser/README.md) · [Acceptance script](docs/ACCEPTANCE.md)
 
-> **Transparency note:** This is mostly an AI-driven project, built mainly to test specific skills and workflows. Treat it as an experiment, not a production transit service. Results, including the two failed gates, are reported as run.
+> **Transparency note:** This is mostly an AI-driven project, built mainly to test specific skills and workflows and try out ideas from Anthropic developer blogs. Treat it as an experiment, not a production transit service. Results, including the two failed gates, are reported as run.
 
 > **Status:** Held-out validation passes (`VALIDATION: PASS`). Two gates fail honestly and are left failing: the model-fit speed band (`ESTIMATE: FAIL`, local group 39.601 km/h against an 8–30 km/h band) and the car-speed check (`CAR CHECK: FAIL`, LOOCV MAPE 42.356%). Gates were not relaxed, clamped or tuned. See [Honest failures](docs/validation/README.md#honest-failures).
 

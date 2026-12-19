@@ -11,8 +11,8 @@ Contract: `SPEC.md`. Orchestrator: this session. Implementers + reviewer: subage
 
 ### Repo About, transparency note, language stats — 2026-12-19
 - Added `.gitattributes` on `main` (commit `042df14`): built `docs/` files (HTML/CSS/JS/wasm/geojson/data) and `data/release/*` are marked `linguist-generated=true` so GitHub's language bar reflects the source (Go pipeline + `web/` source) rather than the duplicated built site. GitHub's language API was still showing stale pre-merge v1 stats right after PR #1 merged.
-- Updated GitHub About on both `vanshv/blr-drive-time-map` and `vanshv/blr-drive-time-map-site`: description says mostly AI-driven project to test skills and workflows, homepage points at the live site, topics added.
-- Added a transparency note to root `README.md` and `docs/README.md`: mostly AI-driven project built mainly to test specific skills and workflows, not a production transit service; results and failed gates reported as run.
+- Updated GitHub About on both `vanshv/blr-drive-time-map` and `vanshv/blr-drive-time-map-site`: description says mostly AI-driven project to test skills/workflows and try ideas from Anthropic developer blogs, homepage points at the live site, topics added.
+- Added a transparency note to root `README.md` and `docs/README.md`: mostly AI-driven project built mainly to test specific skills/workflows and try ideas from Anthropic developer blogs, not a production transit service; results and failed gates reported as run.
 
 ### Docs READMEs — 2026-12-19 (user request; replaces the HTML explainer)
 - Replaced the single-file HTML explainer with linked Markdown docs (commit `1d6937b`):
