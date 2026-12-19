@@ -7,7 +7,7 @@
 // writes .nojekyll.
 //
 // Existing files under docs/ that are not part of the generated set (for
-// example ACCEPTANCE.md or an explainer page) are left untouched; generated
+// example ACCEPTANCE.md or the README docs) are left untouched; generated
 // files are overwritten.
 package main
 

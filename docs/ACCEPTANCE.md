@@ -330,7 +330,7 @@ build time: ...
 site built: docs/
 ```
 
-Pass: exit 0; prints `site built: docs/`; `docs/data/graph.bin.gz` is 9,599,718 bytes (≤ 12 MB); `docs/core.wasm` is 2,919,286 bytes (≤ 3 MB); S2 is non-empty. `buildsite` preserves non-generated files in `docs/` (this `ACCEPTANCE.md` and `docs/explainer.html`).
+Pass: exit 0; prints `site built: docs/`; `docs/data/graph.bin.gz` is 9,599,718 bytes (≤ 12 MB); `docs/core.wasm` is 2,919,286 bytes (≤ 3 MB); S2 is non-empty. `buildsite` preserves non-generated files in `docs/` (this `ACCEPTANCE.md`, the README docs, `diagrams/`, and the `explainer.html` redirect).
 
 ---
 

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 276" role="img" aria-labelledby="pipeline-title pipeline-desc">
+  <title id="pipeline-title">The five stages: road graph, map matching, chains and split, travel-time fit, and browser query</title>
+  <desc id="pipeline-desc">Stage 1 builds a graph of 313,458 nodes and 771,623 directed edges. Stage 2 matches 298,588 pings into 293,017 fixes and 142,220 transitions. Stage 3 builds 10,139 chains and splits vehicles 881 train, 98 test, giving 1,180 test chains. Stage 4 fits 8 grouped parameters by EM on 141,760 transitions for the shipped model; validation refits on train vehicles only. Stage 5 runs Dijkstra at query time in WebAssembly.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; fill: #1c1c1a; }
+    .num { font-size: 12px; font-weight: 700; fill: #9a3c12; }
+    .title { font-size: 13px; font-weight: 700; }
+    .label { font-size: 11.5px; }
+    .small { font-size: 10.5px; fill: #55544e; }
+    .box { fill: #ffffff; stroke: #aaa596; stroke-width: 1.2; }
+    .warm { fill: #fbf1e6; stroke: #c79573; stroke-width: 1.2; }
+    .arrow { stroke: #9a3c12; stroke-width: 1.6; fill: none; }
+  </style>
+  <defs>
+    <marker id="arr-pipe" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#9a3c12"/></marker>
+  </defs>
+
+  <rect width="760" height="276" fill="#ffffff"/>
+  <rect x="6" y="30" width="132" height="196" rx="5" class="box"/>
+  <text x="16" y="50" class="num">1 · GRAPH</text>
+  <text x="16" y="70" class="title">Road graph</text>
+  <text x="16" y="92" class="label">OpenStreetMap</text>
+  <text x="16" y="108" class="label">car network</text>
+  <text x="16" y="132" class="label">313,458 nodes</text>
+  <text x="16" y="148" class="label">771,623 directed</text>
+  <text x="16" y="164" class="label">edges</text>
+  <text x="16" y="188" class="label">33 classes →</text>
+  <text x="16" y="204" class="label">15 classes</text>
+  <line x1="138" y1="128" x2="154" y2="128" class="arrow" marker-end="url(#arr-pipe)"/>
+
+  <rect x="160" y="30" width="132" height="196" rx="5" class="box"/>
+  <text x="170" y="50" class="num">2 · MATCH</text>
+  <text x="170" y="70" class="title">Map matching</text>
+  <text x="170" y="92" class="label">Newson–Krumm</text>
+  <text x="170" y="108" class="label">HMM + Viterbi</text>
+  <text x="170" y="132" class="label">298,588 pings</text>
+  <text x="170" y="148" class="label">→ 293,017 fixes</text>
+  <text x="170" y="164" class="label">→ 142,220</text>
+  <text x="170" y="180" class="label">transitions</text>
+  <text x="170" y="204" class="label">98.13% matched</text>
+  <line x1="292" y1="128" x2="308" y2="128" class="arrow" marker-end="url(#arr-pipe)"/>
+
+  <rect x="314" y="30" width="132" height="196" rx="5" class="box"/>
+  <text x="324" y="50" class="num">3 · CHAINS</text>
+  <text x="324" y="70" class="title">Chains + split</text>
+  <text x="324" y="92" class="label">drop duplicate</text>
+  <text x="324" y="108" class="label">fixes: 222,423</text>
+  <text x="324" y="132" class="label">10,139 chains</text>
+  <text x="324" y="148" class="label">883 buses</text>
+  <text x="324" y="172" class="label">881 train /</text>
+  <text x="324" y="188" class="label">98 test vehicles</text>
+  <text x="324" y="208" class="label">1,180 test chains</text>
+  <line x1="446" y1="128" x2="462" y2="128" class="arrow" marker-end="url(#arr-pipe)"/>
+
+  <rect x="468" y="30" width="132" height="196" rx="5" class="box"/>
+  <text x="478" y="50" class="num">4 · FIT</text>
+  <text x="478" y="70" class="title">Travel-time model</text>
+  <text x="478" y="92" class="label">Hunter et al. EM</text>
+  <text x="478" y="108" class="label">up to 4 candidate</text>
+  <text x="478" y="124" class="label">paths per transition</text>
+  <text x="478" y="148" class="label">8 lognormal params</text>
+  <text x="478" y="172" class="label">20 iterations</text>
+  <text x="478" y="196" class="label">141,760 rows for</text>
+  <text x="478" y="212" class="label">the shipped fit</text>
+  <line x1="600" y1="128" x2="616" y2="128" class="arrow" marker-end="url(#arr-pipe)"/>
+
+  <rect x="622" y="30" width="132" height="196" rx="5" class="warm"/>
+  <text x="632" y="50" class="num">5 · QUERY</text>
+  <text x="632" y="70" class="title">Browser query</text>
+  <text x="632" y="92" class="label">Dijkstra from</text>
+  <text x="632" y="108" class="label">each start point</text>
+  <text x="632" y="132" class="label">intersect the</text>
+  <text x="632" y="148" class="label">reachable sets</text>
+  <text x="632" y="172" class="label">same Go code</text>
+  <text x="632" y="188" class="label">in WebAssembly</text>
+  <text x="632" y="212" class="label">2.9 MB wasm</text>
+
+  <text x="6" y="252" class="small">Stages 1–4 run offline and produce static files. Validation refits stage 4 on train vehicles only.</text>
+  <text x="6" y="268" class="small">Stage 5 is the only stage that runs when someone changes a start point or the time limit.</text>
+</svg>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 246" role="img" aria-labelledby="hmm-title hmm-desc">
+  <title id="hmm-title">A trellis of candidate roads for three successive pings</title>
+  <desc id="hmm-desc">Three pings sit above three columns of candidate road states. Each candidate connects to every candidate in the next column. A thick highlighted line runs through one candidate per column, showing the sequence chosen by Viterbi.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; fill: #1c1c1a; }
+    .muted { font-size: 11px; fill: #55544e; }
+    .small { font-size: 10.5px; fill: #55544e; }
+    .dash { stroke: #aaa596; stroke-width: 1.1; stroke-dasharray: 3 3; fill: none; }
+    .warmline { stroke: #9a3c12; stroke-width: 2.2; fill: none; }
+    .dot { fill: #ffffff; stroke: #aaa596; stroke-width: 1.4; }
+    .on { fill: #9a3c12; stroke: #9a3c12; stroke-width: 1.4; }
+  </style>
+  <rect width="720" height="246" fill="#ffffff"/>
+
+  <text x="120" y="15" text-anchor="middle" class="muted">ping 1</text>
+  <text x="360" y="15" text-anchor="middle" class="muted">ping 2</text>
+  <text x="600" y="15" text-anchor="middle" class="muted">ping 3</text>
+  <circle cx="120" cy="36" r="5" fill="#1d4f91"/>
+  <circle cx="360" cy="36" r="5" fill="#1d4f91"/>
+  <circle cx="600" cy="36" r="5" fill="#1d4f91"/>
+  <line x1="120" y1="43" x2="120" y2="177" class="dash"/>
+  <line x1="360" y1="43" x2="360" y2="177" class="dash"/>
+  <line x1="600" y1="43" x2="600" y2="177" class="dash"/>
+
+  <g stroke="#cfcabd" stroke-width="1" fill="none">
+    <path d="M127 95 L353 95 M127 95 L353 133 M127 95 L353 171 M127 133 L353 95 M127 133 L353 133 M127 133 L353 171 M127 171 L353 95 M127 171 L353 133 M127 171 L353 171"/>
+    <path d="M367 95 L593 95 M367 95 L593 133 M367 95 L593 171 M367 133 L593 95 M367 133 L593 133 M367 133 L593 171 M367 171 L593 95 M367 171 L593 133 M367 171 L593 171"/>
+  </g>
+  <path d="M120 95 L360 133 L600 95" class="warmline"/>
+
+  <circle cx="120" cy="95" r="7" class="on"/>
+  <circle cx="120" cy="133" r="7" class="dot"/>
+  <circle cx="120" cy="171" r="7" class="dot"/>
+  <circle cx="360" cy="95" r="7" class="dot"/>
+  <circle cx="360" cy="133" r="7" class="on"/>
+  <circle cx="360" cy="171" r="7" class="dot"/>
+  <circle cx="600" cy="95" r="7" class="on"/>
+  <circle cx="600" cy="133" r="7" class="dot"/>
+  <circle cx="600" cy="171" r="7" class="dot"/>
+
+  <text x="134" y="74" class="muted">emission: distance from ping to candidate edge</text>
+  <text x="360" y="207" text-anchor="middle" class="muted">transition: |road route distance − straight-line distance|</text>
+  <text x="360" y="228" text-anchor="middle" class="small">filled circles = the Viterbi choice; faint lines = the other candidate moves it considered</text>
+</svg>
