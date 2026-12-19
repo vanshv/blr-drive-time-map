@@ -376,7 +376,7 @@ cd C:\temp\blr-check
 go run ./cmd/validate
 ```
 
-A fresh clone has `data/release/graph.bin.gz` and `data/release/pings.jsonl.gz` but no `data/matched/`, so `validate` uses the in-memory fallback. It needs no network and finishes in about 5 minutes (measured 5m0.8s). It prints `VALIDATION: PASS` with MAPE **24.728%**, MAE **2.9357 min** and bias **+3.963%**, matching the table below within 0.1. Its `validation.json` is byte-identical to an in-tree run except for the `input` block (mode `release_fallback_in_memory` instead of `matched_files`).
+A fresh clone has `data/release/graph.bin.gz` and `data/release/pings.jsonl.gz` but no `data/matched/`, so `validate` uses the in-memory fallback. It needs no network and finishes in about 4–5 minutes (fresh-clone run on 2026-12-19: 4m3s internal, 4m6s wall; earlier fallback run: 5m0.8s). It prints `VALIDATION: PASS` with MAPE **24.728%**, MAE **2.9357 min** and bias **+3.963%**, matching the table below within 0.1. Its `validation.json` is byte-identical to an in-tree run except for the `input` block (mode `release_fallback_in_memory` instead of `matched_files`).
 
 The full 11-step acceptance script for this machine is in **[docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)**.
 
