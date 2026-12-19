@@ -2,7 +2,7 @@
 
 [Open the map](https://vanshv.github.io/blr-drive-time-map-site/) · [Acceptance script](ACCEPTANCE.md)
 
-> **Transparency note:** This is mostly an AI-driven project, built as a test of an AI coding workflow from data pipeline to model to static site. Treat it as an experiment, not a production transit service. Results, including the two failed gates, are reported as run.
+> **Transparency note:** This is mostly an AI-driven project, built mainly to test specific skills and workflows. Treat it as an experiment, not a production transit service. Results, including the two failed gates, are reported as run.
 
 You give it up to five start points and a time limit, and it shows the roads and venues that every point can reach by car within that limit. This page explains how the numbers get there. It assumes undergrad CS maths and no prior reading in map matching or travel-time estimation.
 
