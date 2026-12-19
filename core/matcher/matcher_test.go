@@ -4,10 +4,64 @@ import (
 	"math"
 	"math/rand"
 	"os"
+	"strings"
 	"testing"
+	"time"
 
 	"blr-drive-time-map/core/graph"
 )
+
+func TestParsePingsUsesGPSTimeAndTieBreaks(t *testing.T) {
+	input := strings.Join([]string{
+		`{"vehicle_no":"V2","fetched_at":"2026-12-14T12:05:00+05:30","lat":1,"lon":1,"gps_time":"14-12-2026 11:50:00"}`,
+		`{"vehicle_no":"V1","fetched_at":"2026-12-14T12:01:05+05:30","lat":2,"lon":2,"gps_time":"14-12-2026 11:58:35"}`,
+		`{"vehicle_no":"V1","fetched_at":"2026-12-14T12:00:05+05:30","lat":3,"lon":3,"gps_time":"14-12-2026 11:58:35"}`,
+		`{"vehicle_no":"V1","fetched_at":"2026-12-14T12:00:05+05:30","lat":4,"lon":4,"gps_time":"14-12-2026 11:58:35"}`,
+		`{"vehicle_no":"V1","fetched_at":"2026-12-14T12:10:00+05:30","lat":5,"lon":5,"gps_time":"14-12-2026 11:58:25"}`,
+	}, "\n")
+	pings, err := ParsePings(strings.NewReader(input))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantLat := []float64{5, 3, 4, 2, 1}
+	if len(pings) != len(wantLat) {
+		t.Fatalf("got %d pings, want %d", len(pings), len(wantLat))
+	}
+	wantTimes := []string{
+		"2026-12-14T11:58:25+05:30",
+		"2026-12-14T11:58:35+05:30",
+		"2026-12-14T11:58:35+05:30",
+		"2026-12-14T11:58:35+05:30",
+		"2026-12-14T11:50:00+05:30",
+	}
+	for i, p := range pings {
+		if p.Lat != wantLat[i] {
+			t.Fatalf("ping %d: lat=%v, want %v (order %v)", i, p.Lat, wantLat[i], pings)
+		}
+		if got := p.Time.Format(time.RFC3339); got != wantTimes[i] {
+			t.Fatalf("ping %d: gps time=%s, want %s", i, got, wantTimes[i])
+		}
+		if got := formatGPSTime(p.Time); got != wantTimes[i] {
+			t.Fatalf("ping %d: formatted time=%s, want %s", i, got, wantTimes[i])
+		}
+		if _, offset := p.Time.Zone(); offset != 5*3600+30*60 {
+			t.Fatalf("ping %d: offset=%d, want +05:30", i, offset)
+		}
+	}
+}
+
+func TestParsePingsRejectsMissingOrBadGPSTime(t *testing.T) {
+	cases := []string{
+		`{"vehicle_no":"V1","fetched_at":"2026-12-14T12:01:05+05:30","lat":1,"lon":1}`,
+		`{"vehicle_no":"V1","fetched_at":"2026-12-14T12:01:05+05:30","lat":1,"lon":1,"gps_time":"2026-12-14 11:58:35"}`,
+	}
+	for _, line := range cases {
+		_, err := ParsePings(strings.NewReader(line))
+		if err == nil || !strings.Contains(err.Error(), "gps_time") {
+			t.Fatalf("ParsePings(%s) error = %v, want gps_time error", line, err)
+		}
+	}
+}
 
 func TestPercentile(t *testing.T) {
 	vals := []float64{4, 1, 3, 2}

@@ -23,8 +23,9 @@ type activeSegment struct {
 }
 
 // Match runs candidate generation, Viterbi matching and usable-transition
-// extraction for all vehicles. Results are deterministic: vehicles are sorted
-// by vehicle_no and pings by time (stable).
+// extraction for all vehicles. Ping.Time (parsed gps_time) is the time axis
+// everywhere. Results are deterministic: vehicles are sorted by vehicle_no and
+// pings by gps_time, fetched_at, then input order (stable).
 func Match(g *graph.Graph, pings []Ping, params Params) (*Result, error) {
 	if g == nil {
 		return nil, fmt.Errorf("matcher: nil graph")
@@ -91,7 +92,55 @@ func Match(g *graph.Graph, pings []Ping, params Params) (*Result, error) {
 		res.Fixes = append(res.Fixes, results[i].Fixes...)
 		res.Transitions = append(res.Transitions, results[i].Transitions...)
 	}
+	sortResults(res)
 	return res, nil
+}
+
+// sortResults enforces deterministic row ordering. The final tie-break is the
+// stable creation order, which follows the ping tie-break (gps_time,
+// fetched_at, original input order).
+func sortResults(res *Result) {
+	sort.SliceStable(res.Fixes, func(i, j int) bool {
+		a, b := res.Fixes[i], res.Fixes[j]
+		if a.VehicleNo != b.VehicleNo {
+			return a.VehicleNo < b.VehicleNo
+		}
+		if !a.Time.Equal(b.Time) {
+			return a.Time.Before(b.Time)
+		}
+		if a.T != b.T {
+			return a.T < b.T
+		}
+		return a.ChainIndex < b.ChainIndex
+	})
+	sort.SliceStable(res.Transitions, func(i, j int) bool {
+		a, b := res.Transitions[i], res.Transitions[j]
+		if a.VehicleNo != b.VehicleNo {
+			return a.VehicleNo < b.VehicleNo
+		}
+		if !a.Time0.Equal(b.Time0) {
+			return a.Time0.Before(b.Time0)
+		}
+		if a.T0 != b.T0 {
+			return a.T0 < b.T0
+		}
+		if !a.Time1.Equal(b.Time1) {
+			return a.Time1.Before(b.Time1)
+		}
+		if a.T1 != b.T1 {
+			return a.T1 < b.T1
+		}
+		if a.FromEdge != b.FromEdge {
+			return a.FromEdge < b.FromEdge
+		}
+		if a.FromFrac != b.FromFrac {
+			return a.FromFrac < b.FromFrac
+		}
+		if a.ToEdge != b.ToEdge {
+			return a.ToEdge < b.ToEdge
+		}
+		return a.ToFrac < b.ToFrac
+	})
 }
 
 func groupPings(pings []Ping) []vehiclePings {
@@ -107,7 +156,7 @@ func groupPings(pings []Ping) []vehiclePings {
 	out := make([]vehiclePings, len(names))
 	for i, name := range names {
 		ps := m[name]
-		sort.SliceStable(ps, func(a, b int) bool { return ps[a].Time.Before(ps[b].Time) })
+		sort.SliceStable(ps, func(a, b int) bool { return pingLess(ps[a], ps[b]) })
 		out[i] = vehiclePings{name: name, pings: ps}
 	}
 	return out
@@ -212,7 +261,7 @@ func matchVehicle(vp vehiclePings, rt *router, qw *queryWorkspace, g *graph.Grap
 			p := pings[pi]
 			chain.Fixes[j] = Fix{
 				VehicleNo:  vp.name,
-				T:          p.FetchedAt,
+				T:          formatGPSTime(p.Time),
 				Lat:        p.Lat,
 				Lon:        p.Lon,
 				Edge:       c.Edge,
@@ -259,8 +308,8 @@ func matchVehicle(vp vehiclePings, rt *router, qw *queryWorkspace, g *graph.Grap
 			}
 			vr.Transitions = append(vr.Transitions, Transition{
 				VehicleNo:     vp.name,
-				T0:            f0.T,
-				T1:            f1.T,
+				T0:            formatGPSTime(f0.Time),
+				T1:            formatGPSTime(f1.Time),
 				DtS:           dt,
 				ImpliedKPH:    lengthM / dt * 3.6,
 				LengthM:       lengthM,

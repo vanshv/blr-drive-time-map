@@ -48,13 +48,26 @@ func (p Params) Validate() error {
 	return nil
 }
 
-// Ping is one cleaned GPS observation.
+const (
+	gpsTimeLayout = "02-01-2006 15:04:05"
+	timeSourceGPS = "gps_time"
+)
+
+// istZone is the fixed India Standard Time offset used by gps_time.
+var istZone = time.FixedZone("IST", 5*60*60+30*60)
+
+// Ping is one cleaned GPS observation. Time is the parsed gps_time in IST
+// (+05:30), which is the time axis used for sorting, chain splitting and
+// travel-time observations. FetchedAt is kept only as a deterministic
+// tie-break between pings with equal gps_time.
 type Ping struct {
 	VehicleNo string
 	FetchedAt string
 	Time      time.Time
 	Lat       float64
 	Lon       float64
+
+	fetchedTime time.Time
 }
 
 type rawPing struct {
@@ -62,11 +75,18 @@ type rawPing struct {
 	Lat       float64 `json:"lat"`
 	Lon       float64 `json:"lon"`
 	FetchedAt string  `json:"fetched_at"`
+	GPSTime   string  `json:"gps_time"`
+}
+
+// formatGPSTime renders a parsed gps_time as RFC3339 in IST (+05:30).
+func formatGPSTime(t time.Time) string {
+	return t.In(istZone).Format(time.RFC3339)
 }
 
 // LoadPings reads the gzipped JSONL ping file. Every line must carry
-// vehicle_no, fetched_at (RFC3339), lat and lon. The returned slice is sorted
-// by vehicle_no, then Time (stable).
+// vehicle_no, fetched_at (RFC3339), gps_time (DD-MM-YYYY HH:MM:SS in +05:30),
+// lat and lon. The returned slice is sorted by vehicle_no, then gps_time, then
+// fetched_at, then original input line order.
 func LoadPings(path string) ([]Ping, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -85,7 +105,9 @@ func LoadPings(path string) ([]Ping, error) {
 	return pings, nil
 }
 
-// ParsePings decodes uncompressed JSONL pings from r and returns them sorted.
+// ParsePings decodes uncompressed JSONL pings from r and returns them sorted by
+// vehicle_no, gps_time, fetched_at, then original input line order. gps_time
+// must be present and formatted as DD-MM-YYYY HH:MM:SS in IST (+05:30).
 func ParsePings(r io.Reader) ([]Ping, error) {
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 64*1024), 4*1024*1024)
@@ -104,34 +126,57 @@ func ParsePings(r io.Reader) ([]Ping, error) {
 		if rp.VehicleNo == "" {
 			return nil, fmt.Errorf("line %d: missing vehicle_no", line)
 		}
+		if rp.GPSTime == "" {
+			return nil, fmt.Errorf("line %d: missing gps_time", line)
+		}
 		if rp.FetchedAt == "" {
 			return nil, fmt.Errorf("line %d: missing fetched_at", line)
 		}
 		if math.IsNaN(rp.Lat) || math.IsInf(rp.Lat, 0) || math.IsNaN(rp.Lon) || math.IsInf(rp.Lon, 0) {
 			return nil, fmt.Errorf("line %d: non-finite coordinates", line)
 		}
-		t, err := time.Parse(time.RFC3339Nano, rp.FetchedAt)
+		t, err := time.ParseInLocation(gpsTimeLayout, rp.GPSTime, istZone)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: gps_time %q (want DD-MM-YYYY HH:MM:SS in +05:30): %w", line, rp.GPSTime, err)
+		}
+		ft, err := time.Parse(time.RFC3339Nano, rp.FetchedAt)
 		if err != nil {
 			return nil, fmt.Errorf("line %d: fetched_at: %w", line, err)
 		}
 		pings = append(pings, Ping{
-			VehicleNo: rp.VehicleNo,
-			FetchedAt: rp.FetchedAt,
-			Time:      t,
-			Lat:       rp.Lat,
-			Lon:       rp.Lon,
+			VehicleNo:   rp.VehicleNo,
+			FetchedAt:   rp.FetchedAt,
+			Time:        t,
+			Lat:         rp.Lat,
+			Lon:         rp.Lon,
+			fetchedTime: ft,
 		})
 	}
 	if err := sc.Err(); err != nil {
 		return nil, err
 	}
 	sort.SliceStable(pings, func(i, j int) bool {
-		if pings[i].VehicleNo != pings[j].VehicleNo {
-			return pings[i].VehicleNo < pings[j].VehicleNo
-		}
-		return pings[i].Time.Before(pings[j].Time)
+		return pingLess(pings[i], pings[j])
 	})
 	return pings, nil
+}
+
+// pingLess orders pings by vehicle_no, gps_time, fetched_at, then the order in
+// which the caller supplied them (sort.SliceStable preserves that final tie).
+func pingLess(a, b Ping) bool {
+	if a.VehicleNo != b.VehicleNo {
+		return a.VehicleNo < b.VehicleNo
+	}
+	if !a.Time.Equal(b.Time) {
+		return a.Time.Before(b.Time)
+	}
+	if !a.fetchedTime.Equal(b.fetchedTime) {
+		return a.fetchedTime.Before(b.fetchedTime)
+	}
+	if a.fetchedTime.IsZero() && b.fetchedTime.IsZero() {
+		return a.FetchedAt < b.FetchedAt
+	}
+	return false
 }
 
 // Candidate is one edge state for a ping.
@@ -244,6 +289,7 @@ type Report struct {
 	Dropped             Dropped `json:"dropped"`
 	TransitionsDtLe0    int     `json:"transitions_dt_le_0"`
 	Parameters          Params  `json:"parameters"`
+	TimeSource          string  `json:"time_source"`
 	RuntimeSeconds      float64 `json:"runtime_seconds"`
 }
 
@@ -254,6 +300,7 @@ func Summarize(res *Result, params Params, runtimeSeconds float64) Report {
 		Transitions:    len(res.Transitions),
 		Vehicles:       len(res.Vehicles),
 		Parameters:     params,
+		TimeSource:     timeSourceGPS,
 		RuntimeSeconds: runtimeSeconds,
 	}
 	rep.PingsTotal = 0
