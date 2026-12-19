@@ -38,6 +38,12 @@ Contract: `SPEC.md`. Orchestrator: this session. Implementers + reviewer: subage
 
 ---
 
+### T09 / T10 checks settled 2026-12-19 (before implementation)
+- **T09 (README, ACCEPTANCE, release data, cleanup)** — Do: `README.md` (pitch+public link; visual story panels with hand-built inline SVG; how it works; data snapshot/provenance; reproduce commands; validation table; honest failures; limitations; citations/DOIs; layout/license); `docs/ACCEPTANCE.md` (SPEC T15 exact 11-step script + truthful expected outputs incl. steps 6/8 failing honestly); commit `data/release/graph.bin.gz` (from `docs/data/graph.bin.gz`, 9,599,718 B, SHA `2A069262…`) and `data/release/pings.jsonl.gz` (from `data/clean/pings.jsonl.gz`, 4,755,486 B, SHA `44DC065E…`); delete old ad-hoc v1 Python scripts in `scripts/` (keep `poller.py` untouched, `deploy-site.ps1`, `wasm-smoke.cjs`, `fetch_places.ts`). Check: every number in README/ACCEPTANCE matches `data/validation.json`, `data/model_report.json`, `data/car_check.json`, `data/parity.json`, `data/matched/report.json`; all README links/DOIs resolve; fresh clone of `orchestrate/v2` at a temp path runs `go run ./cmd/validate` (no flags) in ≤10 min → `VALIDATION: PASS`, MAPE/MAE match README to 0.1, byte-identical modulo `input`; no old-script references remain. Owner: T09 subagent (files: README.md, docs/ACCEPTANCE.md, scripts/ deletions) + orchestrator (commit, push, fresh-clone run).
+- **T10 (explainer)** — Do: `docs/explainer.html`, one self-contained file (inline CSS/JS/SVG, no external requests, palette/typography matching the site, link back to `index.html`), one idea at a time: question → map matching → chains/split → EM model (interactive rate/junction calculator using fitted params) → validation (matched-path vs shortest-path toggle) → honest failures → Go→WASM/parity. Check: served by `cmd/serve`, headless Chrome loads with 0 console errors/exceptions, 0 external network requests, no horizontal scroll at 390×844, interactive controls change state, every number asserted equal to source JSON, screenshots desktop+mobile in temp. Owner: T10 subagent (file: docs/explainer.html only).
+
+---
+
 ## HANDOFF — end of day 2026-12-18 (historical; user stopped for the day)
 
 **Start here on resume.** Per-agent checkpoints (written by the agents themselves, untracked local files): `.handoff/T05.md`, `.handoff/T06a.md`. Sections below this one hold every decision, amended contract and validation evidence for finished tickets.
