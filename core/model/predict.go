@@ -1,6 +1,7 @@
 package model
 
 import (
+	"fmt"
 	"math"
 	"sort"
 )
@@ -93,7 +94,7 @@ func ComputeMetrics(obs, pred []float64) (Metrics, error) {
 		return m, nil
 	}
 	if len(pred) != n {
-		return m, nil
+		return m, fmt.Errorf("model: ComputeMetrics length mismatch: %d observed, %d predicted", n, len(pred))
 	}
 	var sumAbsPct, sumAbsS, sumObs, sumPred float64
 	absErrs := make([]float64, n)

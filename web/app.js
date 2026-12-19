@@ -526,7 +526,7 @@ function ensureOverlays() {
   setCursor("crosshair");
   applyRamp();
   maybeFitInitial();
-  if (points.length && workerReady && !resultsReady && !activeReq && !queued && !errorKind) {
+  if (points.length && workerReady && !resultsReady && !inFlight && !queued && !errorKind) {
     requestCompute();
   }
 }

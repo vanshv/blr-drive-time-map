@@ -1,10 +1,10 @@
 # Acceptance script — 11 steps
 
-This is the SPEC T15 end-to-end acceptance demo, in order, for Windows PowerShell. Run every command from the repository root (`C:\Users\vansh\projects\blr-drive-time-map` or your clone).
+This is the SPEC T15 end-to-end acceptance demo, in order, for Windows PowerShell. Run every command from the repository root (your clone or working copy).
 
-It takes about 10–12 minutes; steps 6 and 7 are most of it. You do not need to edit any code, config or data. No network access is needed for steps 1–10. Step 11 uses a phone.
+It takes about 10–12 minutes; steps 6 and 7 are most of it. You do not need to edit any code, config or data. Steps 1–9 need no network access. Step 10 serves the page locally, but the browser loads MapLibre GL JS/CSS, fonts and basemap tiles from the internet; offline, the page shows a map-start error card. Step 11 uses a phone.
 
-**Snapshot: 2026-12-18.** All expected numbers below are for that frozen snapshot. The expected lines come from the actual commands on this machine: steps 1–5, 7, 9, 10 and 11 pass as written.
+**Snapshot: 2026-12-18.** All expected numbers below are for that frozen snapshot. The expected lines come from actual runs on this snapshot: steps 1, 3–5, 7 and 9 pass as written; step 2 passes on the frozen snapshot or after the restore command in its live-poller note; step 10 passes with internet access; step 11 is the final cellular phone check, left for a human (the same flow passed headless Chrome against the local server).
 
 > **Two steps fail honestly and are expected to fail.**
 >
@@ -348,17 +348,17 @@ Expected terminal line (timestamp varies):
 2026/12/19 13:10:00 serving docs on http://127.0.0.1:8080/
 ```
 
-Leave it running. In Chrome or Edge open the S2 query for MG Road + Whitefield, 30 minutes:
+Leave it running. In Chrome or Edge open the S2 query for MG Road + Whitefield, 30 minutes, with debug logging on:
 
 ```text
-http://127.0.0.1:8080/?p=12.9757,77.6065&p=12.9698,77.7500&min=30
+http://127.0.0.1:8080/?p=12.9757,77.6065&p=12.9698,77.7500&min=30&debug=1
 ```
 
 Expected on the page and in DevTools (F12) → Console:
 
-- The map loads and prints `graph loaded: 313458 nodes, 771623 edges`.
-- The query draws **395 road edges** and lists **10 venues**. Add `&debug=1` to the URL to print `query meta: 395 edges, 10 places, worst 30.00 min` in the console.
-- Network tab: all local requests return 200 (no 404s). The basemap tiles come from OpenFreeMap; if they are blocked the roads and venues still draw with a note.
+- The map loads and prints `graph loaded: 313458 nodes, 771623 edges` (the `graph loaded` line needs `&debug=1`).
+- The query draws **395 road edges** and lists **10 venues**. The console prints `query meta: 395 edges, 10 places, worst 30.00 min` (also gated by `&debug=1`; `debugLog` is a no-op without it).
+- Network tab: MapLibre GL JS/CSS (`unpkg.com`), web fonts and OpenFreeMap basemap tiles load from the internet, so this step needs network access. All local requests return 200 (no 404s); if tiles are blocked, roads and venues still draw with a note.
 - The terminal logs each request, for example `GET / -> 200 (10020 bytes)`, `GET /core.wasm -> 200 (2919286 bytes)`, `GET /data/graph.bin.gz -> 200 (9599718 bytes)`.
 
 Pass: roads and the venue list appear; counts match S2 in `data/parity.json` (395 edges, 10 places, worst 30.00 min). Stop the server with `Ctrl+C`.
@@ -382,7 +382,7 @@ Expected:
 - Press **Share**; a URL with the same points and 30 minutes is copied; opening it in a new tab restores the same state.
 - No console errors (use remote DevTools if available).
 
-The public site is published from the separate public repository `vanshv/blr-drive-time-map-site` (contents of `docs/` at its root); the site files are the same ones step 9 builds locally. The full flow was verified in headless Chrome against the local server; the final cellular phone check is for a human.
+The public site is published from the separate public repository `vanshv/blr-drive-time-map-site` (contents of `docs/` at its root); the site files are the same ones step 9 builds locally. The full flow was verified in headless Chrome against the local server; the final cellular phone check is still pending for a human and is the only step not yet confirmed end-to-end.
 
 ---
 
@@ -396,7 +396,7 @@ cd C:\temp\blr-check
 go run ./cmd/validate
 ```
 
-Expected (about 5 minutes; measured 5m0.8s):
+Expected (about 4–5 minutes; fresh-clone run on 2026-12-19: 4m6s wall, 4m3s internal; earlier fallback run 5m0.8s):
 
 ```text
 validate: matched files absent in data/matched; fell back to release graph data/release/graph.bin.gz + pings data/release/pings.jsonl.gz matched in memory (fixes=293017 transitions=142220)

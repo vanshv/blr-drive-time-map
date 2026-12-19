@@ -28,7 +28,7 @@ Personal Bengaluru drive-time tool: one road-network search from each start poin
 
 ## Capabilities and Constraints
 
-- Road graph is the OSM car network for Bengaluru (`data/release/graph.bin.gz`, built by `go run ./cmd/buildgraph` from the OSM source graph); the Go query core (`core/query`) returns the intersection of reachable roads for 1–5 points plus reachable venues, natively and in the browser via WebAssembly.
+- Road graph is the OSM car network for Bengaluru (`data/release/graph.bin.gz`, built by `go run ./cmd/buildgraph` and gzipped by `go run ./cmd/buildsite` from the OSM source graph); the Go query core (`core/query`) returns the intersection of reachable roads for 1-5 points plus reachable venues, natively and in the browser via WebAssembly.
 - Venue data: `data/places_osm.json` pulled from OpenStreetMap via Overpass (ODbL). 3,807 named places; no ratings at launch by decision.
 - Google Places ratings are not used: their terms limit caching (place ID only is storable; lat/lon max 30 days) and forbid Places API content with a non-Google map.
 - Single-page static HTML/CSS/JS (`web/index.html`) with a local MapLibre style (`web/style.json`).

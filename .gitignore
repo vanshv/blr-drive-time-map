@@ -15,6 +15,11 @@ data/parity.json
 data/ingest_report.json
 data/graph_report.json
 data/model_report.json
+data/places_osm.json
+data/blr_wards.geojson
+data/network_stats.json
+data/routes.json
+data/speeds_by_hour.json
 data/*.log
 data/*.pid
 data/*.out
