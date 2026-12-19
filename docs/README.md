@@ -1,6 +1,6 @@
 # How the Bengaluru drive-time map works
 
-[Open the map](https://vanshv.github.io/blr-drive-time-map-site/) · [Acceptance script](ACCEPTANCE.md)
+[Open the map](https://vanshv.github.io/blr-drive-time-map/) · [Acceptance script](ACCEPTANCE.md)
 
 > **Transparency note:** This is mostly an AI-driven project, built mainly to test specific skills and workflows and try out ideas from Anthropic developer blogs. Treat it as an experiment, not a production transit service. Results, including the two failed gates, are reported as run.
 

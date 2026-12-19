@@ -2,7 +2,7 @@
 
 Which roads and places can one person — or a group of up to five — reach within N minutes of driving in Bengaluru?
 
-**Live site:** <https://vanshv.github.io/blr-drive-time-map-site/>
+**Live site:** <https://vanshv.github.io/blr-drive-time-map/>
 
 **How it works:** [Overview](docs/README.md) · [Map matching](docs/map-matching/README.md) · [Travel-time model](docs/travel-time-model/README.md) · [Validation](docs/validation/README.md) · [Queries and the browser](docs/browser/README.md) · [Acceptance script](docs/ACCEPTANCE.md)
 
@@ -10,7 +10,7 @@ Which roads and places can one person — or a group of up to five — reach wit
 
 > **Status:** Held-out validation passes (`VALIDATION: PASS`). Two gates fail honestly and are left failing: the model-fit speed band (`ESTIMATE: FAIL`, local group 39.601 km/h against an 8–30 km/h band) and the car-speed check (`CAR CHECK: FAIL`, LOOCV MAPE 42.356%). Gates were not relaxed, clamped or tuned. See [Honest failures](docs/validation/README.md#honest-failures).
 
-The site is public from a separate repository, [`vanshv/blr-drive-time-map-site`](https://github.com/vanshv/blr-drive-time-map-site), because GitHub Free cannot serve Pages from the private source repository. The source stays here. `docs/` is the built site; `scripts/deploy-site.ps1` publishes its contents.
+The site is published from this repository by GitHub Pages (`main` → `/docs`): <https://vanshv.github.io/blr-drive-time-map/>. `docs/` is the built static site; `scripts/deploy-site.ps1` rebuilds it, commits any changes on `main` and pushes.
 
 This is a static Go + WebAssembly site built from bus GPS probes and OpenStreetMap. Map matching follows Newson & Krumm (2009); the travel-time model is an adaptation of Hunter, Herring, Abbeel & Bayen (2009). The docs explain the big ideas without assuming you have read either paper. Start with [How it works](docs/README.md).
 
@@ -60,7 +60,7 @@ go run ./cmd/buildsite    # builds docs/ (core.wasm, gz graph, model, venues, pa
 go run ./cmd/parity       # native S1-S3 parity -> data/parity.json, prints PARITY: NATIVE OK
 node scripts/wasm-smoke.cjs   # Node smoke test of docs/core.wasm, prints WASM SMOKE PASS
 go run ./cmd/serve -addr 127.0.0.1:8080 docs   # local static server
-.\scripts\deploy-site.ps1 # builds docs/ and force-pushes its contents to vanshv/blr-drive-time-map-site
+.\scripts\deploy-site.ps1 # rebuilds docs/, commits any changes on main, pushes origin main (Pages serves docs/)
 ```
 
 Notes:
@@ -69,7 +69,7 @@ Notes:
 - **Validate flags.** Defaults are `-matched data/matched -graph data/release/graph.bin.gz -pings data/release/pings.jsonl.gz -out data/validation.json`. When `data/matched/` is absent (fresh clone), it falls back automatically: it gunzips `data/release/graph.bin.gz`, runs the matcher in memory on `data/release/pings.jsonl.gz`, and writes nothing under `data/matched/`. Takes about 5 minutes.
 - `go run ./cmd/estimate` and `go run ./cmd/carcheck` exit with code 1 because two gates fail honestly. `data/model.json`, `data/model_report.json` and `data/car_check.json` are still written before the exit.
 - `go run ./cmd/buildsite` does not wipe `docs/`; the READMEs, diagrams, `docs/ACCEPTANCE.md` and the `explainer.html` redirect are preserved.
-- `scripts/deploy-site.ps1` needs an authenticated `gh` and git credentials; it pushes only the temporary site repo, never this source repo.
+- `scripts/deploy-site.ps1` runs on a clean `main` checkout, rebuilds `docs/`, commits any changed site files, and pushes `origin main`; it needs git credentials. GitHub Pages then publishes `docs/`.
 
 **Fresh-clone check:** clone the repo, `cd` into it, and run `go run ./cmd/validate` with no flags. A fresh clone has `data/release/graph.bin.gz` and `data/release/pings.jsonl.gz` but no `data/matched/`, so validation uses the in-memory fallback. It needs no network and finishes in about 4–5 minutes (fresh-clone run on 2026-12-19: 4m3s internal, 4m6s wall; earlier fallback run: 5m0.8s). It prints `VALIDATION: PASS` with MAPE 24.728%, MAE 2.9357 min and bias +3.963%, matching the table above within 0.1.
 
@@ -108,7 +108,7 @@ docs/         Built static site (committed) and docs:
 data/         Local inputs and outputs (gitignored); data/release/ holds the two
               committed snapshot files: graph.bin.gz and pings.jsonl.gz
 scripts/      poller.py (live BMTC poller, untouched), fetch_places.ts (OSM Overpass),
-              wasm-smoke.cjs (Node wasm smoke test), deploy-site.ps1 (publish docs/)
+              wasm-smoke.cjs (Node wasm smoke test), deploy-site.ps1 (build + publish docs/ from main)
 ```
 
 ## Citations
@@ -123,7 +123,7 @@ Related work not implemented here (for example graph-neural-network ETA models o
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+All rights reserved. Source is public for viewing and evaluation only; **no AI/ML training or commercial reuse** without written permission. See [LICENSE](LICENSE). OpenStreetMap-derived data keeps its own ODbL terms.
 
 ## What was checked
 

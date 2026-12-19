@@ -20,7 +20,7 @@ Personal Bengaluru drive-time tool: one road-network search from each start poin
 
 ## Operating Context
 
-- Static site in `docs/` (built by `go run ./cmd/buildsite` and published to GitHub Pages), plus the query core (a Go package compiled to WebAssembly) served at `https://vanshv.github.io/blr-drive-time-map-site/`.
+- Static site in `docs/` (built by `go run ./cmd/buildsite` and published to GitHub Pages from `main` → `/docs`), plus the query core (a Go package compiled to WebAssembly) served at `https://vanshv.github.io/blr-drive-time-map/`.
 - Layout: desktop card + map + places panel; mobile bottom sheet. Runs fully in the browser after first load; graph and venues are static files.
 - Users click the map to add up to five numbered start points, pick 10–60 minutes, or pick presets (MG Road, Whitefield, AECS Layout, Green Glen Layout, Electronic City, Airport, Koramangala).
 - Right-click or Clear removes all start points.

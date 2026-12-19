@@ -372,7 +372,7 @@ Note: the 5-point 60-minute scenario S3 (`?p=12.9757,77.6065&p=12.9698,77.7500&p
 On a phone using **cellular data** (not office Wi-Fi), open a private/incognito tab:
 
 ```text
-https://vanshv.github.io/blr-drive-time-map-site/?p=12.9757,77.6065&p=12.9698,77.7500&min=30
+https://vanshv.github.io/blr-drive-time-map/?p=12.9757,77.6065&p=12.9698,77.7500&min=30
 ```
 
 Expected:
@@ -382,7 +382,7 @@ Expected:
 - Press **Share**; a URL with the same points and 30 minutes is copied; opening it in a new tab restores the same state.
 - No console errors (use remote DevTools if available).
 
-The public site is published from the separate public repository `vanshv/blr-drive-time-map-site` (contents of `docs/` at its root); the site files are the same ones step 9 builds locally. The full flow was verified in headless Chrome against the local server; the final cellular phone check is still pending for a human and is the only step not yet confirmed end-to-end.
+The public site is published from this repository's `docs/` folder on `main` via GitHub Pages; the site files are the same ones step 9 builds locally. The full flow was verified in headless Chrome against the local server; the final cellular phone check is still pending for a human and is the only step not yet confirmed end-to-end.
 
 ---
 
