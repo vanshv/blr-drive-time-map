@@ -171,3 +171,8 @@ T05 implemented the contract we approved; the contract itself is flawed. Two ind
 - T06a: negotiated (11 points: meta.nodes, worst_min precise + meta.worst_min, buildsite builds wasm, host stub, core/venues split, venue snapping, geometry simplification, kmh, docs/ preservation, parity self-contained, serve) → implementing.
 - Quota event: free subagent model hit usage limit and both implementing sessions errored. T05's code was already on disk (`core/model`, `cmd/estimate`, `cmd/validate` with release fallback, `cmd/carcheck`; `go build`/`go vet`/`go test ./core/model` pass; no output JSONs yet). T06a had written no code. Both resumed on `deepseek/deepseek-flash#max`.
 - Human: away until ping; no more questions.
+- 2026-12-19: T04 gps_time revision committed (`7bc68e2`); MIT license added (`741f951`).
+- 2026-12-19: T05 revision implemented (grouped EM, matched-path diagnostic); honest failures on estimate (local 39.60 > 30) and carcheck (LOOCV 42.36%) recorded, no tuning. Validation evaluation bug found (shortest re-route instead of matched path) and fixed -> VALIDATION PASS; SPEC T07 amended. Committed `b782d93`.
+- 2026-12-19: T06a validated with final model (S1 20,615 / S2 395 / S3 0; wasm 2,919,286 B; graph 9,599,718 B; deterministic; serve + smoke + tests pass). Committed `acdf6d4`.
+- 2026-12-19: T07 real-browser parity 21/21 PASS (headless Chrome, real worker/wasm; screenshots in temp `t07-review/`). T08: fixed deploy script for PowerShell 5.1 expected-404 handling, created public `vanshv/blr-drive-time-map-site`, enabled Pages, live curl checks 200. Public URL https://vanshv.github.io/blr-drive-time-map-site/ .
+- Next: T09 README + ACCEPTANCE.md + release data + old-script cleanup + fresh-clone check; T10 explainer; review; push; PR.
