@@ -1,0 +1,150 @@
+{
+  "version": 8,
+  "name": "blr-paper",
+  "glyphs": "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  "sources": {
+    "ofm": {
+      "type": "vector",
+      "url": "https://tiles.openfreemap.org/planet"
+    }
+  },
+  "layers": [
+    { "id": "bg", "type": "background", "paint": { "background-color": "#F2E7CE" } },
+    {
+      "id": "wood",
+      "type": "fill",
+      "source": "ofm",
+      "source-layer": "landcover",
+      "filter": ["in", ["get", "class"], ["literal", ["wood", "grass", "scrub"]]],
+      "paint": { "fill-color": "#C2D8A6", "fill-opacity": 0.9 }
+    },
+    {
+      "id": "park",
+      "type": "fill",
+      "source": "ofm",
+      "source-layer": "park",
+      "paint": { "fill-color": "#AECB90", "fill-opacity": 0.95 }
+    },
+    {
+      "id": "landuse",
+      "type": "fill",
+      "source": "ofm",
+      "source-layer": "landuse",
+      "filter": ["in", ["get", "class"], ["literal", ["residential", "commercial", "industrial", "retail"]]],
+      "paint": { "fill-color": "#E9DCC0", "fill-opacity": 0.75 }
+    },
+    {
+      "id": "water",
+      "type": "fill",
+      "source": "ofm",
+      "source-layer": "water",
+      "paint": { "fill-color": "#8CC0D6" }
+    },
+    {
+      "id": "waterway",
+      "type": "line",
+      "source": "ofm",
+      "source-layer": "waterway",
+      "paint": { "line-color": "#7FB2C8", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.9, 16, 2.6] }
+    },
+    {
+      "id": "aeroway",
+      "type": "fill",
+      "source": "ofm",
+      "source-layer": "aeroway",
+      "paint": { "fill-color": "#E2D5B8", "fill-opacity": 0.95 }
+    },
+    {
+      "id": "buildings",
+      "type": "fill",
+      "source": "ofm",
+      "source-layer": "building",
+      "minzoom": 13.5,
+      "paint": { "fill-color": "#DFD0B0", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13.5, 0, 15, 0.9] }
+    },
+    {
+      "id": "road-casing",
+      "type": "line",
+      "source": "ofm",
+      "source-layer": "transportation",
+      "filter": ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary", "secondary", "tertiary"]]],
+      "layout": { "line-cap": "round", "line-join": "round" },
+      "paint": {
+        "line-color": "#C8B792",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.3, 13, 3.6, 16, 9.5],
+        "line-opacity": 0.95
+      }
+    },
+    {
+      "id": "roads",
+      "type": "line",
+      "source": "ofm",
+      "source-layer": "transportation",
+      "filter": ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary", "secondary", "tertiary"]]],
+      "layout": { "line-cap": "round", "line-join": "round" },
+      "paint": {
+        "line-color": "#FFFCF2",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.9, 13, 2.6, 16, 7.4]
+      }
+    },
+    {
+      "id": "streets",
+      "type": "line",
+      "source": "ofm",
+      "source-layer": "transportation",
+      "minzoom": 12.5,
+      "filter": ["in", ["get", "class"], ["literal", ["minor", "service", "residential"]]],
+      "layout": { "line-cap": "round", "line-join": "round" },
+      "paint": {
+        "line-color": "#F8F0DE",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 12.5, 0.6, 16, 3.2]
+      }
+    },
+    {
+      "id": "rail",
+      "type": "line",
+      "source": "ofm",
+      "source-layer": "transportation",
+      "filter": ["==", ["get", "class"], "rail"],
+      "paint": { "line-color": "#B8A98C", "line-width": 1.1, "line-dasharray": [3, 3] }
+    },
+    {
+      "id": "place-labels",
+      "type": "symbol",
+      "source": "ofm",
+      "source-layer": "place",
+      "filter": ["in", ["get", "class"], ["literal", ["city", "town", "suburb", "neighbourhood"]]],
+      "layout": {
+        "text-field": ["get", "name"],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 10, 12, 14, 16],
+        "text-letter-spacing": 0.05,
+        "text-transform": "none"
+      },
+      "paint": {
+        "text-color": "#4A3F2E",
+        "text-halo-color": "#F7EFDC",
+        "text-halo-width": 1.8
+      }
+    },
+    {
+      "id": "road-labels",
+      "type": "symbol",
+      "source": "ofm",
+      "source-layer": "transportation_name",
+      "minzoom": 13,
+      "layout": {
+        "symbol-placement": "line",
+        "text-field": ["get", "name"],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": 11,
+        "text-letter-spacing": 0.04
+      },
+      "paint": {
+        "text-color": "#6A5F4B",
+        "text-halo-color": "#FFF8E8",
+        "text-halo-width": 1.5
+      }
+    }
+  ]
+}
