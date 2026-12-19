@@ -123,7 +123,7 @@ Related work not implemented here (for example graph-neural-network ETA models o
 
 ## License
 
-All rights reserved. Source is public for viewing and evaluation only; **no AI/ML training or commercial reuse** without written permission. See [LICENSE](LICENSE). OpenStreetMap-derived data keeps its own ODbL terms.
+GNU Affero General Public License v3.0 (AGPL-3.0). Use, modify and share freely; if you distribute a modified version, or run one as a network service, you must release your source under the same license. See [LICENSE](LICENSE). OpenStreetMap-derived data keeps its own ODbL terms. AGPL does not prohibit AI training.
 
 ## What was checked
 
