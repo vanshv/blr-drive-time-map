@@ -7,7 +7,20 @@ Contract: `SPEC.md`. Orchestrator: this session. Implementers + reviewer: subage
 
 ## STATUS — 2026-12-19 (current; supersedes the shutdown notes below)
 
-**Where things stand.** T01–T08 are done (T05 carries two recorded honest gate failures). T09 README/acceptance and T10 explainer are in progress next, then review + PR. Public site is live at **https://vanshv.github.io/blr-drive-time-map-site/** (published from the separate public repo `vanshv/blr-drive-time-map-site`, contents of `docs/` at root, Pages from `main` `/`; source stays in the private repo).
+**Where things stand.** T01–T10 are done (T05 and T09/T15 carry recorded honest gate failures). Code review, site redeploy with explainer + acceptance, push, and PR `orchestrate/v2 → main` are next. Public site is live at **https://vanshv.github.io/blr-drive-time-map-site/** (published from the separate public repo `vanshv/blr-drive-time-map-site`, contents of `docs/` at root, Pages from `main` `/`; source stays in the private repo).
+
+### T09 — done 2026-12-19 (`1e94291`, `e0e53dc`, `a756746`)
+- `README.md` (521 lines: 6 hand-built SVG story panels, how it works, provenance, reproduce commands, validation table, honest failures, limits, citations, MIT), `docs/ACCEPTANCE.md` (SPEC T15 11-step script, steps 6/8 truthfully marked expected exit-1 honest failures, live-poller note + restore command), `.handoff/T09.md`.
+- Committed release snapshot: `data/release/graph.bin.gz` (9,599,718 B, SHA `2A069262…8FC0`) and `data/release/pings.jsonl.gz` (4,755,486 B, SHA `44DC065E…C7481`), identical to `docs/data/graph.bin.gz` / `data/clean/pings.jsonl.gz`. Snapshot frozen 2026-12-18; live poller has since appended (note documented in README + ACCEPTANCE; `data/clean/pings.jsonl.gz` still snapshot file).
+- Deleted 13 old v1 ad-hoc scripts in `scripts/` (`build_network.py`, `check_presets.py`, `fit2.py`, `fit3.py`, `fit_speeds.py`, `guard.sh`, `make_boundary.py`, `network_stats.py`, `probe_speeds.py`, `probes.py`, `reach.py`, `server.py`, `speeds_by_hour.py`); kept `poller.py` untouched, `fetch_places.ts`, `deploy-site.ps1`, `wasm-smoke.cjs`. Stale comments cleaned in Go files, `PRODUCT.md`; historical `SPEC.md`/`ORCHESTRATION.md` log wording left as history.
+- Numbers checker: 156 checks, 0 failures. Link check: all resolve except ACM DL returns 403 to curl (Cloudflare bot check; Crossref confirms DOI/title); disclosed in README.
+- **Fresh-clone proof**: clone of `orchestrate/v2` at `e0e53dc` to `%TEMP%\opencode\t09\fresh-clone`, `go run ./cmd/validate` with no flags → exit 0, 4m6s wall (4m3.416s internal), `VALIDATION: PASS`, MAPE 24.728% / MAE 2.9357 min / bias +3.963% / baseline 59.204% (139.424% worse), all 7 gates PASS; JSON equal to in-tree `data/validation.json` except `input` block (`release_fallback_in_memory`). Log `%TEMP%\opencode\t09\fresh_clone_validate.log`.
+- Re-ran `cmd/carcheck` (exit 1, 382 ms) confirms ACCEPTANCE step 8 output; refreshed `data/car_check.json` procedure string.
+
+### T10 — done 2026-12-19
+- `docs/explainer.html` (108,024 B, self-contained inline CSS/JS/SVG, 7 sections, 11 SVG figures, calculator + validation tabs, footer citations, links to `index.html` / `ACCEPTANCE.md`), `.handoff/T10.md`.
+- Numbers assertion: 234/234 claims PASS against JSON + file sizes; headless Chrome 159 CDP harness: 40 PASS / 0 FAIL (single request `/explainer.html`, 0 external hosts/console errors, no horizontal scroll at 1440/390/360/768, calculator formula + presets + keyboard, tabs click + keyboard, reduced-motion + no-JS content visible). Screenshots `%TEMP%\opencode\t10-explainer\`.
+- `buildsite` re-run after T10: preserved `docs/explainer.html` + `docs/ACCEPTANCE.md`; generated SHAs unchanged (`core.wasm 81BD9814…`, graph `2A069262…`, venues `232C7EF2…`, model `E97DC9EF…`, parity `9DD83F4F…`); `parity` native OK; `wasm-smoke` PASS.
 
 ### T05 revision — 2026-12-19
 - **Model**: grouped 8-parameter EM (fast/arterial/local mu+sigma, junction muJ+sigmaJ), observed-data Fenton–Wilkinson path likelihood, deterministic BFGS M-step, 20 monotone iterations, 65 s/iteration. `ESTIMATE: FAIL` (exit 1) honestly: local free-flow median **39.601 km/h** outside 8–30 (fast 30.737 PASS, arterial 29.079 PASS); LL −1,484,274.14 → −758,022.29, max decrease 0, all finite; 13 buckets n≥1000; junction 7.4909 s, σJ 1.493. Not clamped/tuned.
