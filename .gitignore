@@ -38,3 +38,6 @@ __pycache__/
 # OS
 .DS_Store
 Thumbs.db
+
+# internal agent notes (not part of the deliverable)
+.handoff/
